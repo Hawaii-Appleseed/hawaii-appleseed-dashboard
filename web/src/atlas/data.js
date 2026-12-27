@@ -121,7 +121,7 @@ export function menuGroups() {
   const by = {};
   for (const [k, v] of Object.entries(VARS)) if (v.show_in_dropdown) (by[v.dropdown_group] ||= []).push(k);
   return Object.keys(by).sort((a, b) => (GROUPS[a]?.order ?? 99) - (GROUPS[b]?.order ?? 99))
-    .map((g) => ({ label: GROUPS[g]?.label || g, keys: by[g].sort((a, b) => (VARS[a].dropdown_order ?? 99) - (VARS[b].dropdown_order ?? 99)) }));
+    .map((g) => ({ id: g, label: GROUPS[g]?.label || g, keys: by[g].sort((a, b) => (VARS[a].dropdown_order ?? 99) - (VARS[b].dropdown_order ?? 99)) }));
 }
 export const menuKeys = () => menuGroups().flatMap((g) => g.keys);
 

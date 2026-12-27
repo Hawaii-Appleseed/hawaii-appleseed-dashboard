@@ -123,11 +123,11 @@ function drawAll() { drawControls(); drawSide(); drawStrip(); }
 
 function drawSide() {
   const k = M(); const f = picked; const only = byTown(); $('app').classList.toggle('picked', !!f);
-  $('mName').textContent = D.measureName(k); $('mDef').textContent = D.measureNote(k); clampDef();
+  drawTopics(); $('mName').textContent = D.measureName(k); $('mDef').textContent = D.measureNote(k); clampDef();
   const total = only ? list().reduce((n, t) => n + t.properties.millionaires, 0) : null;
   const big = only ? (towns ? total.toLocaleString('en-US') : '') : f ? D.showArea(k, f) : D.showState(k);
   $('big').textContent = big; $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
-  if (only) $('cap').textContent = towns ? `people on the list behind this map, in ${towns.length} towns` : '';
+  if (only) $('cap').textContent = towns ? `people on Wealth-X’s list, in ${towns.length} towns` : '';
   else if (f) $('cap').textContent = [f.name, D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') + '.';
   else $('cap').textContent = `statewide, ${D.measureYear(k)}`;
   $('lower').replaceChildren(...(only ? townList() : f ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
@@ -180,7 +180,7 @@ function townList() {
 
 const svgEl = (t, a, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (text) n.textContent = text; return n; };
 function drawStrip() {
-  const svg = $('strip'); const k = M(); const has = !byTown() && F.length > 1; svg.toggleAttribute('hidden', !has); $('levels').hidden = byTown(); $('side').style.setProperty('--h', now.colors[1] || now.colors[0]); dots = []; drawKey(); if (!has) return;
+  const svg = $('strip'); const k = M(); const has = !byTown() && F.length > 1; svg.toggleAttribute('hidden', !has); $('levels').hidden = byTown(); document.querySelector('.geo').hidden = byTown(); $('side').style.setProperty('--h', now.colors[1] || now.colors[0]); dots = []; drawKey(); if (!has) return;
   const W = svg.clientWidth; if (!W) return;
   const items = F.filter((f) => D.value(f, k) != null); const v = items.map((f) => D.value(f, k)); const lo = Math.min(...v), hi = Math.max(...v); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
   const out = []; const cut = [lo, ...now.cuts, hi];
@@ -212,7 +212,7 @@ const nearest = (e) => { const b = $('strip').getBoundingClientRect(); const px 
 function drawKey() {
   const s = getState(); const out = []; const only = byTown();
   if (!only && s.compareVariable && view !== 'bars') out.push(make('p', {}, make('span', { className: 'rings', ariaHidden: 'true' }, make('i'), make('i'), make('i')), make('span', { textContent: `Rings: ${D.measureName(s.compareVariable)}, bigger is higher` }), make('button', { type: 'button', className: 'link', textContent: 'Remove', ariaLabel: 'Stop comparing', onclick: () => { setState({ compareVariable: null }); $('second').focus(); } })));
-  if (!only && s.showMillionaires) out.push(make('p', {}, make('i', { className: 'town' }), 'Circles: millionaires by town, bigger is more'));
+  if (!only && s.showMillionaires) out.push(make('p', {}, make('i', { className: 'town' }), 'Circles = people on Wealth-X’s list'));
   if (!only && s.showReliability) { if (D.hasMoe(s.selectedVariable)) out.push(make('p', {}, make('i', { className: 'h1' }), 'Uncertain', make('i', { className: 'h2' }), 'Unreliable estimate')); else out.push(make('p', { textContent: 'Uncertainty is only known for Census estimates.' })); }
   $('key').replaceChildren(...out); $('key').hidden = !out.length;
 }
@@ -229,7 +229,7 @@ function setMarks() {
   marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
   drawMarks(); settle();
 }
-const edge = () => ({ left: wide.matches ? margin() + 366 : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? 70 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? 108 : 6) });
+const edge = () => ({ left: wide.matches ? margin() + 366 : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? 108 : 6) });
 function drawMarks() {
   if (!st || !marks.length) return; const e = edge();
   for (const k of marks) {
@@ -244,7 +244,7 @@ const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 function settle() {
   if (!st || st.map.isMoving() || !marks.length) return; const e = edge(); const land = st.outline(), poles = st.poles(); const frame = $('mapbox').getBoundingClientRect();
   const block = (el) => { const t = el.getBoundingClientRect(); return { l: t.left - frame.left, r: t.right - frame.left, t: t.top - frame.top, b: t.bottom - frame.top }; };
-  const used = [block($('zoom'))]; if (wide.matches) used.push(block($('secondBox'))); else for (const id of ['measure', 'big', 'cap']) used.push(block($(id)));
+  const used = [block($('zoom'))]; if (wide.matches) used.push(block($('secondBox')), block($('topics'))); else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
   // The first label placed limits the next, so try both orders.
   const place = (order) => { const taken = [...used]; const spots = new Map(); let sum = 0; for (const k of order) {
     const p = st.anchor(k.f); let best = null;
@@ -267,7 +267,7 @@ function onHover(f, pt) {
   const tip = $('tip'); if (!f) { tip.hidden = true; return; }
   if (!pt && st) { if (isle !== 'state' && f.isle !== isle) { tip.hidden = true; return; } pt = st.anchor(f); } if (!pt) return;
   const s = getState(); const k = M(); const lines = [];
-  if (f.town) lines.push(make('b', { textContent: `${f.properties.millionaires} ${f.properties.millionaires === 1 ? 'millionaire' : 'millionaires'}` }), f.name);
+  if (f.town) lines.push(make('b', { textContent: `${f.properties.millionaires.toLocaleString('en-US')} on Wealth-X’s list` }), f.name);
   else {
     if (!byTown()) lines.push(make('b', { textContent: D.showArea(k, f) })); lines.push(f.name); if (f.name !== f.title) lines.push(make('br'), f.title); if (f.rep) lines.push(make('br'), `${D.LEVELS[f.level].rep} ${f.rep.name} (${f.rep.party})`);
     if (!byTown() && s.compareVariable) lines.push(make('br'), `${D.measureName(s.compareVariable)}: ${D.showArea(s.compareVariable, f)}`);
@@ -297,11 +297,73 @@ function buildMenus() {
   $('ramps').replaceChildren(...Object.entries(RAMPS).map(([k, r]) => { const b = make('button', { type: 'button', role: 'radio', title: RAMP_NAMES[k], ariaLabel: RAMP_NAMES[k], onclick: () => setState({ colorScheme: k }) }); b.dataset.ramp = k; b.style.background = `linear-gradient(90deg,${(r.light || r).map((c, i) => `${c} ${(i / 6) * 100}% ${((i + 1) / 6) * 100}%`).join(',')})`; return b; }));
 }
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʻ'’]/g, '').toLowerCase();
-function drawMeasures() {
-  const q = plain($('mFind').value.trim()); const groups = D.menuGroups().map((g) => ({ ...g, keys: g.keys.filter((k) => plain(`${D.measureName(k)} ${D.measureNote(k)}`).includes(q)) })).filter((g) => g.keys.length);
-  $('mList').replaceChildren(...(groups.length ? groups.map((g) => make('div', { role: 'group', ariaLabel: g.label }, make('h4', { textContent: g.label }), ...g.keys.map((k) => { const b = make('button', { type: 'button', onclick: () => { openMeasures(false); setState({ selectedVariable: k }); $('measure').focus(); } }, make('span', { textContent: D.measureName(k) }), make('b', { textContent: D.isPoints(k) ? '' : D.showState(k) })); if (k === M()) b.setAttribute('aria-current', 'true'); return b; }))) : [make('p', { textContent: 'No measure has that name.' })]));
+
+// ── Topic menus: one dropdown per topic, as the earlier dashboard had ───────
+
+const ICONS = {
+  economic_security: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM14.8 9.4c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2 0 2.8 5.6 1.4 5.6 4.1 0 1.2-1.2 2-2.8 2-1.3 0-2.4-.6-2.9-1.5M12 6.5v11"/>',
+  food_security: '<path d="M4 3v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V3M7 3v18M20 15V3a4 4 0 0 0-4 4v6a2 2 0 0 0 2 2h2zm0 0v6"/>',
+  housing_transportation: '<path d="M3.5 10.5 12 3.5l8.5 7M5.5 9v11.5h13V9M10 20.5V15h4v5.5"/>',
+  health: '<path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+};
+const icon = (d, cls = 'ic') => { const n = document.createElement('span'); n.innerHTML = `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return n.firstChild; };
+// Named groups inside a topic. `fly` ones open to the side; the others are
+// headings in the menu, so their measures are one click away.
+const PARTS = {
+  economic_security: { fly: true, parts: [
+    ['Tax Credits', ['ctc_avg_amount', 'ctc_participation_rate', 'federal_eitc_avg_amount', 'eitc_participation_rate', 'state_eitc_avg_amount']],
+    ['Educational Attainment', ['high_school_or_higher_pct', 'college_educated_pct']],
+    ['Race & Ethnicity', ['nhpi_pct', 'asian_pct', 'white_pct', 'black_pct', 'hispanic_pct']]] },
+  food_security: { parts: [['SNAP', ['snap_household_rate', 'snap_benefit_annual_per_household', 'snap_benefits_annual_total']], ['School meals (CEP)', ['cep_percentage', 'cep_display']]] },
+  housing_transportation: { columns: true, parts: [
+    ['Housing', ['median_rent', 'median_home_value', 'renter_rate', 'rent_burden_rate', 'severe_rent_burden_rate', 'vacancy_rate']],
+    ['Transportation', ['travel_time_to_work_minutes', 'public_transportation_pct', 'avg_vehicles_per_household', 'vehicles_per_capita', 'zero_vehicle_household_pct', 'active_transportation_pct', 'work_from_home_pct']]] },
+};
+
+let openTopic = null; let openPart = null;
+
+function item(k) {
+  const b = make('button', { type: 'button', className: 'item', onclick: () => { const id = openTopic; showTopic(null); setState({ selectedVariable: k }); $(`topic-${id}`)?.focus(); } },
+    make('span', { textContent: D.measureName(k) }), make('b', { textContent: D.isPoints(k) ? '' : D.showState(k) }));
+  if (k === M()) b.setAttribute('aria-current', 'true');
+  return b;
 }
-function openMeasures(on) { $('measures').hidden = !on; $('measure').setAttribute('aria-expanded', String(on)); if (on) { $('mFind').value = ''; drawMeasures(); $('mList').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); if (matchMedia('(hover:hover)').matches) $('mFind').focus({ preventScroll: true }); } }
+
+function topicBody(g) {
+  const spec = PARTS[g.id] || { parts: [] };
+  const grouped = new Set(spec.parts.flatMap(([, keys]) => keys));
+  const loose = g.keys.filter((k) => !grouped.has(k)).map(item);
+  const parts = spec.parts.map(([label, keys]) => [label, g.keys.filter((k) => keys.includes(k))]).filter(([, keys]) => keys.length);
+  if (spec.fly) {
+    return [...loose, ...parts.map(([label, keys]) => {
+      const open = openPart === label;
+      const head = make('button', { type: 'button', className: `more${keys.includes(M()) ? ' has' : ''}`, onclick: () => { openPart = open && !wide.matches ? null : label; drawTopics(); $('topics').querySelector(`[data-part="${label}"]`)?.focus(); } }, make('span', { textContent: label }), icon('<path d="m9 6 6 6-6 6"/>', 'chev'));
+      head.dataset.part = label; head.setAttribute('aria-expanded', String(open));
+      head.onpointerenter = (e) => { if (e.pointerType === 'mouse' && wide.matches && openPart !== label) { openPart = label; drawTopics(); } };
+      return make('div', { className: `part${open ? ' open' : ''}` }, head, ...(open ? [make('div', { className: 'sub', role: 'group', ariaLabel: label }, ...keys.map(item))] : []));
+    })];
+  }
+  const sections = parts.map(([label, keys]) => make('div', { role: 'group', ariaLabel: label }, make('h4', { textContent: label }), ...keys.map(item)));
+  return spec.columns ? [make('div', { className: 'cols' }, ...sections), ...loose] : [...sections, ...loose];
+}
+
+function drawTopics() {
+  const k = M();
+  $('topics').replaceChildren(...D.menuGroups().map((g) => {
+    const alone = g.keys.length === 1; const on = g.keys.includes(k); const open = openTopic === g.id;
+    const b = make('button', { type: 'button', id: `topic-${g.id}`, className: `topic${on ? ' on' : ''}`, onclick: () => { if (alone) { showTopic(null); setState({ selectedVariable: g.keys[0] }); } else showTopic(open ? null : g.id); $(`topic-${g.id}`)?.focus(); } },
+      icon(ICONS[g.id] || ''), make('span', { textContent: g.label }), ...(alone ? [] : [icon('<path d="m6 9 6 6 6-6"/>', 'chev')]));
+    if (alone) { b.title = D.measureName(g.keys[0]); b.setAttribute('aria-pressed', String(on)); } else b.setAttribute('aria-expanded', String(open));
+    const wrap = make('div', { className: 'topicbox' }, b);
+    if (open) wrap.append(make('div', { className: `menu tmenu t-${g.id}` }, ...topicBody(g)));
+    return wrap;
+  }));
+}
+function showTopic(id) {
+  openTopic = id; openPart = null;
+  if (id && wide.matches) { const g = D.menuGroups().find((x) => x.id === id); openPart = PARTS[id]?.fly ? PARTS[id].parts.find(([, keys]) => keys.includes(M()) && g)?.[0] || null : null; }
+  drawTopics();
+}
 const openOptions = (on) => { $('optmenu').hidden = !on; $('options').setAttribute('aria-expanded', String(on)); };
 
 // Search covers the districts on the map; from State or Counties it looks
@@ -334,9 +396,6 @@ function bind() {
   $('strip').onpointermove = (e) => { const f = nearest(e); if (st) st.hover(f); else onHover(f); };
   $('strip').onpointerleave = () => (st ? st.hover(null) : onHover(null));
   $('strip').onclick = (e) => { const f = nearest(e); if (f) pick(f); };
-  $('measure').onclick = () => openMeasures($('measures').hidden); $('mFind').oninput = drawMeasures;
-  $('mFind').onkeydown = (e) => { if (e.key === 'Enter') $('mList').querySelector('button')?.click(); if (e.key === 'ArrowDown') { e.preventDefault(); $('mList').querySelector('button')?.focus(); } };
-  $('mList').onkeydown = (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const b = [...$('mList').querySelectorAll('button')]; b[b.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus(); };
   $('more').onclick = () => { const on = $('mDef').classList.toggle('open'); $('more').textContent = on ? 'Read less' : 'Read more'; };
   $('options').onclick = () => openOptions($('optmenu').hidden);
   $('shaky').onchange = (e) => setState({ showReliability: e.target.checked });
@@ -347,11 +406,11 @@ function bind() {
   $('found').onmousedown = (e) => e.preventDefault();
   $('openFull').hidden = !embedded;
   $('mode').onclick = () => { mode = theme() === 'dark' ? 'light' : 'dark'; setMode(); };
-  document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (!e.target.closest('.pick')) openMeasures(false); if (!e.target.closest('.find')) closeFound(); if (!e.target.closest('.opts')) openOptions(false); });
+  document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (openTopic && !e.target.closest('.topicbox')) showTopic(null); if (!e.target.closest('.find')) closeFound(); if (!e.target.closest('.opts')) openOptions(false); });
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input,textarea,select') && $('tab-data').hidden) { e.preventDefault(); $('find').focus(); return; }
     if (e.key !== 'Escape') return;
-    if (!$('measures').hidden) { openMeasures(false); $('measure').focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (picked) pick(null);
+    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (picked) pick(null);
   });
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { mode = null; setMode(); });
   new MutationObserver(() => { mode = null; setMode(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -361,7 +420,7 @@ function bind() {
   document.fonts?.ready.then(() => { if (F.length) { drawSide(); setMarks(); } });
 }
 
-const padding = () => (wide.matches ? { left: margin() + 396, right: 70, top: 92, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 200 : 214, bottom: 30 });
+const padding = () => (wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
 function setMode() {
   const m = theme(); const el = document.documentElement; if (el.dataset.mode === m) return; el.dataset.mode = m; $('mode').textContent = m === 'dark' ? 'Light' : 'Dark';
   if (!F.length) return; now = paint(); drawSide(); drawStrip(); if (st) { st.setTheme(m); syncMap(); } analysis?.then((a) => a.refresh());
