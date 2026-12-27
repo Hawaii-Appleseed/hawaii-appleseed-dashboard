@@ -1,0 +1,92 @@
+<main class="app" id="app">
+  <div class="mapbox" id="mapbox">
+    <div id="map"></div>
+    <div class="veil"></div>
+    <div id="marks" aria-hidden="true"></div>
+    <div class="zoom" id="zoom" role="group" aria-label="Zoom">
+      <button type="button" data-zoom="1" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
+      <button type="button" data-zoom="-1" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+      <button type="button" id="reset" aria-label="Reset the map" title="Reset the map"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.6v2.6h2.6"/></svg></button>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <p class="wait" id="wait" role="status">Loading the islands</p>
+  </div>
+
+  <header class="bar">
+    <h1 class="name">Economic Justice Data Dashboard</h1>
+    <div class="tabs" id="tabs" role="group" aria-label="Page">
+      <button type="button" data-tab="map" aria-pressed="true">Map</button><button type="button" data-tab="data" aria-pressed="false">Data</button>
+    </div>
+    <div class="tools">
+      <div class="find"><input id="find" type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" placeholder="Find a neighborhood" aria-label="Find a neighborhood, district or legislator" autocomplete="off" spellcheck="false"><div class="menu" id="found" role="listbox" aria-label="Places" hidden></div></div>
+      <div class="opts"><button type="button" class="tool" id="options" aria-expanded="false" aria-controls="optmenu">Options</button>
+        <div class="menu optmenu" id="optmenu" role="group" aria-label="Map options" hidden>
+          <label class="sw"><span>Flag uncertain estimates<small id="shakyHelp"></small></span><input type="checkbox" role="switch" id="shaky"></label>
+          <label class="sw"><span>Show millionaires<small>Circles by town, bigger is more</small></span><input type="checkbox" role="switch" id="rich"></label>
+          <div class="ramps" id="ramps" role="radiogroup" aria-label="Map colors"></div>
+        </div>
+      </div>
+      <button type="button" class="tool" id="mode">Dark</button>
+      <a class="tool" id="openFull" target="_blank" rel="noopener" hidden>Open full page</a>
+    </div>
+  </header>
+
+  <div class="dock">
+    <div class="isles" id="isles" role="group" aria-label="Island">
+      <button data-isle="state" aria-pressed="false" type="button"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M30.9 11L33.3 11.4L33.6 11L34.3 11.6L36.3 11.7L35.6 12.5L34.6 12.9L32.7 12.3L30.2 12.3ZM23 9.5L23.5 9.9L22.1 10.1L20.3 7.1L22 7.1L23.4 5.6L24.8 7.5L24.8 8.4L24.9 8.3L25.1 8.4L25.4 8.9L25.5 8.4L26 8.4L25.8 8.8L26.8 10.1L26.2 10.5L26 10.3L25.1 10.6L24.3 9.7L23.7 10.1L23.5 9.6L23.8 9.3L23.3 9.2L23.5 9.7ZM2 2.6L2.4 2.7L2.2 3.7L1.3 4L0.8 4.9L0.5 4.8L0.6 3.8ZM7.2 0.1L9 0L9.9 0.5L10.1 1.1L9.6 2L9.7 2.9L9 3.1L9.5 3.2L8.5 3.9L6.9 3.7L5.3 2.7L5.1 1.8L5.7 0.9ZM44.5 21.7L45 21.3L45.8 21.5L47.6 22.9L49.2 23.2L51.2 24.3L52.8 25.8L52.8 27.2L53.6 27.1L53.8 28.1L55.6 29.4L55.3 30L53.8 31.3L51.7 32.3L50.6 32.2L48.5 33.6L47.6 35.4L46.7 36L44.4 34.2L44.6 31.3L43.7 28.5L42.9 27.1L43.1 26.5L44.3 25.8L45.2 24.4L45.3 23.9L44.6 22.8ZM37.8 17.7L38 18.6L36.4 18.5L36.6 18.2ZM38.6 14.5L40.2 13.9L41.1 14.1L42.3 15.2L43.5 15.6L43.6 16.5L42.1 17.5L39.3 17.9L38.9 17.3L38.8 15.7L37.2 15.4L36.4 14.1L36.7 13.3L37.5 13ZM33.7 14.2L35.1 14.9L35.3 15.3L35 15.9L33.7 16.3L33.4 15.3L32.7 14.5Z"/></svg><span>All</span></button>
+      <button data-isle="kauai" aria-pressed="false" type="button"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M9 18.2L10.9 18.6L11.6 19.6L10.5 20.5L9.7 22.7L10.1 25.1L5.1 27L3.3 30L2.5 32.4L0.7 31.7L0 28.5L1.2 25.5L3.5 23.3L7.2 21.4L8 18.8ZM44.2 5.2L43.9 4.3L45.2 3.8L47.6 4.2L48 4.6L47.9 4.7L48 4.9L47.7 5.1L47.7 5.2L48 4.9L48 4.7L48.2 4.6L48.2 4.2L49.6 3.6L50.7 4.2L50.4 4.5L50.5 4.7L50.2 4.8L50 5.1L50.5 4.7L50.5 4.5L50.5 4.4L52.6 4.8L54.8 6.8L55.3 8.4L55.2 8.9L54.8 9.2L54.7 9.3L55.8 9L56 10.3L54.5 14.5L53.5 15.5L53.6 18.5L53.1 18.9L53.8 18.9L53.8 20.8L53.5 21.3L52.4 20.9L52.2 21.6L51.3 21.5L50 22L52.5 21.7L52.7 21.3L52.8 22.3L50.7 23.5L50.4 24.5L47.1 26.7L44.5 25.6L42.2 25.8L39.4 25.2L38.5 24.9L38.5 24.5L37.7 25.2L34 21.4L28.5 19.6L26.9 17L27.1 14.4L29.4 12.2L30.7 8.9L34 7.7L39.1 4.2L41 4.2L41.2 4.9L42.7 4.8L43.2 5.5L44 4.8Z"/></svg><span>Kauaʻi</span></button>
+      <button data-isle="oahu" aria-pressed="false" type="button"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M24.1 28L26.8 28.7L27.5 30.2L27 30.8L27.5 30.2L27.6 30.7L21.7 32.4L18.3 32.9L17.4 32.5L16.6 30.8L17.3 30.5L16.6 30.5L16.9 30.1L16.5 30.6L15.5 27.1L13.8 25.1L12.5 24.5L11.6 20.8L9.7 19.9L9.3 18.6L8.5 18.1L8.5 13.8L7.3 12.3L4.8 10.8L16.6 10.1L16.9 10.6L16.8 9.7L17.9 9.4L17.6 8.6L20 6.7L20.9 5.6L20.8 4.5L22.7 2.5L26.6 0L27.9 0.3L30.4 3.1L30.1 3.5L30.8 4L30.8 4.7L31.9 5.1L31.4 5.3L31.2 6.8L34.6 11L34.6 12.4L36.1 12.2L37.1 13.4L37.6 16L36.3 16.5L36.5 17.8L37 18L37.2 20L37.7 19.7L38.3 20.4L38.9 20.3L39.5 22L40.1 22.7L40.7 22.4L41.3 23.8L42.5 23.4L43.2 21.8L41.8 21.2L42.1 20.1L42.8 19.7L44.1 20.4L45.8 19.9L44.7 21.1L44.6 22.6L44.2 22.6L43.9 23.1L44.2 22.6L44.3 22.6L44.7 24.4L46.2 25.1L47 26.2L46.8 27.8L47.9 29.9L50.4 31.7L51.1 31.6L51.2 32.1L48.2 34.9L47.7 34.6L48 35.3L47.4 35.6L46.6 35.5L46.7 34.2L46 33.6L41.9 34.7L40.7 36L39.5 36L38.7 35.8L38.3 34.5L37.1 34L37.1 33.4L36.7 33.9L36.7 33.4L35.7 33.2L36.1 33L35 32.8L35.3 31.4L35 31.8L34.4 30.9L33.6 31.3L35 32.4L33.9 32.5L33.1 30.5L33.4 30.1L33.3 29.8L31.3 31.5L32.3 31.7L32.3 32.3L29 32.1L29.3 31.2L28 30.5L27.8 28.6L28.8 28L29.9 28.3L29.7 27.8L29.2 27.9L30 27.3L30.1 26.4L28.2 25.5L27.7 25.7L27.7 27L26.6 25.5L26.1 25.6L26.4 27L27.3 27.3L27.5 29.2L26.8 28.4L26.3 28.4L26 28L26.4 27.6L25.5 28L25.2 26.9L24.4 26.3L23.9 26.8Z"/></svg><span>Oʻahu</span></button>
+      <button data-isle="maui" aria-pressed="false" type="button"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M2.2 1.9L13.1 3.8L14.3 2.1L15.4 4L17.2 4.5L22.8 3.9L24.1 4.1L24 4.7L25.3 4.7L24.2 6.6L22.5 8.1L18.4 9.7L10.4 7.3L2.6 8L0.3 7.5L0 7.2L0.8 5.4L2.5 3.8ZM31.4 29.8L32.5 31.2L31.8 32.5L32.7 32.8L32.2 33.8L29.3 33.6L26.8 34.3L25.7 33.2L26.7 31.8L30.4 29.8ZM35 16.6L41.6 14.2L45.1 14.7L48.1 18.1L49.6 18.2L50.3 19.6L51.5 19.6L52.7 20.5L55.1 21.2L56 22.4L55.6 24.9L53.1 27.5L50.6 28L49.2 29L47 28.5L42.6 30.6L39.4 31L37.8 30.6L37.6 29.9L36.6 29.6L36.7 29L36.1 28.3L36.6 27.4L35.7 21.7L34.1 21L32.6 22L28.9 20.4L26.2 17.1L25.8 15.1L27.1 11.5L28.3 11.2L28.2 10.7L30.4 10.4L33 12.5L33 13.4ZM11.7 15.2L17.5 15.8L20.6 18.7L21.2 20.5L20 22.5L17.7 23.7L14.5 23.9L13.4 21.7L13.5 19.7L10.5 16.7L10.7 15.9Z"/></svg><span>Maui<span class="x"> County</span></span></button>
+      <button data-isle="hawaii" aria-pressed="false" type="button"><svg viewBox="0 0 56 36" aria-hidden="true"><path d="M16.4 1L17.5 0L19.6 0.6L23.9 3.9L25.1 3.7L27.9 4.7L32.9 7.3L36.8 11L36.7 14.4L37.6 14.2L37 13.9L38.8 14.1L39.4 16.8L41.2 18.5L43.7 19.9L42.9 21.4L39.4 24.5L34 26.8L31.5 26.7L27.6 29.7L26.1 30.2L25 31.5L25 32.4L23.9 34.5L21.9 36L20.8 34.5L16.9 32.7L16.2 31.5L15.9 30.1L16.7 24.5L15.9 21L15.1 20.7L14.5 17.6L14 16.7L13.1 16.4L13.3 15.9L12.3 14.3L12.9 12.7L14.6 11.1L15.8 11L16.6 9L18.1 7.6L18.3 6.4L16.6 3.8L16.3 1.9Z"/></svg><span>Hawaiʻi</span></button>
+      </div>
+    <div class="views">
+      <label class="second" id="secondBox"><span id="secondName">Compare with</span> <select id="second"></select></label>
+      <div class="seg" id="views" role="group" aria-label="Map view">
+        <button type="button" data-view="flat" aria-pressed="true">Flat</button><button type="button" data-view="terrain" aria-pressed="false">Terrain</button><button type="button" data-view="bars" aria-pressed="false">Bars</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="side" id="side">
+    <div class="pick"><button type="button" id="measure" aria-expanded="false" aria-controls="measures"><h2 id="mName"></h2><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+      <div class="menu" id="measures" hidden><input id="mFind" type="search" placeholder="Find a measure" aria-label="Find a measure" autocomplete="off"><div id="mList"></div></div></div>
+    <div class="def"><p id="mDef"></p><button type="button" class="link" id="more" hidden>Read more</button></div>
+    <p class="big" id="big"></p>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="levels" id="levels" role="group" aria-label="Areas on the map"></div>
+    <svg class="strip" id="strip" role="img"></svg>
+    <div class="key" id="key"></div>
+    <div id="lower"></div>
+  </div>
+
+  <section class="data" id="tab-data" aria-label="Data" hidden>
+        <div class="da-controls-row">
+          <div id="da-controls" class="da-controls"></div>
+        </div>
+        <div class="da-chart-row">
+          <div class="da-chart-wrap">
+            <p class="da-section-label">Ranked comparison</p>
+            <div id="da-chart"></div>
+          </div>
+          <div class="da-table-wrap">
+            <div class="da-section-head">
+              <p class="da-section-label">Selected variable</p>
+              <button id="da-side-download" type="button" class="da-download-btn" title="Download CSV">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>CSV</span>
+              </button>
+            </div>
+            <div id="da-side-table"></div>
+          </div>
+        </div>
+        <hr class="da-divider" />
+        <div class="da-section-head">
+          <p class="da-section-label">Full data table</p>
+          <button id="da-full-download" type="button" class="da-download-btn da-download-btn-primary" title="Download full table as CSV">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Download CSV</span>
+          </button>
+        </div>
+        <div id="da-full-table" class="da-full-table-wrap" tabindex="0" role="region" aria-label="Full data table"></div>
+  </section>
+</main>

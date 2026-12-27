@@ -45,7 +45,8 @@ export function renderChart(containerId, tableId, features, varKey, varMeta, lay
   const ink = token('--gray-900', '#161c17');
   const ink2 = token('--gray-600', '#5a625a');
   const grid = token('--gray-100', '#eaece7');
-  const font = { family: 'Inter, Arial', size: 12, color: ink };
+  const surface = token('--chart-surface', 'white');
+  const font = { family: token('--chart-font', 'Inter, Arial'), size: 12, color: ink };
 
   // Build sorted data
   const rows = features
@@ -103,15 +104,15 @@ export function renderChart(containerId, tableId, features, varKey, varMeta, lay
     cliponaxis: false,
     marker: { color: token('--chart-bar', '#4d8a24') },
     hovertemplate: `<b>%{x}</b><br>${varShort}: ${hoverFmt}<extra></extra>`,
-    hoverlabel: { bgcolor: 'white', bordercolor: grid, font: { ...font, size: 12 } },
+    hoverlabel: { bgcolor: surface, bordercolor: grid, font: { ...font, size: 12 } },
   };
 
   const layout = {
     title: { text: chartTitle, x: 0.5, xanchor: 'center', font: { ...font, size: 14 } },
     height: 400,
     showlegend: false,
-    plot_bgcolor: 'white',
-    paper_bgcolor: 'white',
+    plot_bgcolor: surface,
+    paper_bgcolor: surface,
     font,
     yaxis: {
       gridcolor: grid,

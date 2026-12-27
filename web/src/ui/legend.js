@@ -2,6 +2,7 @@ import { getSchemeColors, getThresholds, listSchemes, classColor } from '../map/
 import { getState, setState } from '../state/store.js';
 import { compareRadius, COMPARE_INK } from '../map/layerManager.js';
 import { fitHome } from '../map/mapInstance.js';
+import { MILLIONAIRE_TIERS } from '../config/millionaireTiers.js';
 
 // The map legend: a stepped color bar with the class boundaries under it, and
 // a "Map options" menu (color scheme, "Compare with", reliability flags,
@@ -357,17 +358,6 @@ function fallbackVariable() {
   if (VARIABLES?.alice_rate) return 'alice_rate';
   return Object.keys(VARIABLES || {}).find((k) => k !== 'millionaires' && VARIABLES[k].show_in_dropdown) || 'alice_rate';
 }
-
-// Statewide millionaires by wealth range. The town circles can't be split this
-// way (the per-person export behind them has no net-worth field), so the key
-// gives the statewide picture beside them. Altrata's rows are cumulative
-// ($1m+, $20m+, $50m+); these are the exclusive bands, 2024 column of
-// "Market sizing wealth data for Hawaiʻi" (Altrata, Nov 9 2025).
-const MILLIONAIRE_TIERS = [
-  { range: '$1M–$20M', people: 80569, wealth: 197.1 },
-  { range: '$20M–$50M', people: 880, wealth: 26.3 },
-  { range: '$50M+', people: 365, wealth: 69.3 },
-];
 
 // Phones start with the table folded under its heading so the legend
 // doesn't cover the map; wider screens start with it open. Once the reader

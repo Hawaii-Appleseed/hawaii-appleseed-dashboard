@@ -1,0 +1,377 @@
+// The new look's page: the text column, the strip, the ranking, search, the
+// controls and the labels standing on the map. The map itself is stage.js; the
+// numbers come from data.js; what is selected lives in the shared store, so
+// links and the Data tab work as before.
+import './style.css';
+import markup from './markup.html?raw';
+import { loadConfig, loadRepData } from '../data/loader.js';
+import { getState, setState, subscribe } from '../state/store.js';
+import { readFromUrl, writeToUrl } from '../state/urlSync.js';
+import { isEmbedded } from '../embed.js';
+import * as D from './data.js';
+import { createStage, loadHeights, COLORS } from './stage.js';
+import { MILLIONAIRE_TIERS } from '../config/millionaireTiers.js';
+
+const $ = (id) => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const TOWNS = 'millionaires';
+// Six steps, light to dark. `sea` is the old blue: old links all say
+// scheme=blue because that was the default, so only a choice made here counts.
+const RAMPS = {
+  clay: { light: ['#f7ead6', '#f0cda2', '#e5a06c', '#d0714a', '#a5452f', '#6b2320'], dark: ['#f7ead6', '#f0cda2', '#e5a06c', '#d0714a', '#ab4a33', '#7c2b25'] },
+  sea: ['#eff6fb', '#c6dbef', '#8fc0e0', '#4d94c8', '#1f66ab', '#0a3a75'],
+  green: ['#eef7ea', '#c7e9c0', '#92d08b', '#4aa95f', '#1f7d3f', '#04502a'],
+  red: ['#feeae2', '#fcbba1', '#fb8a69', '#ea4a35', '#b9171d', '#700a12'],
+  purple: ['#f3f1f8', '#d5d4e8', '#aeabd3', '#857fbc', '#623f9f', '#40087c'],
+};
+const RAMP_NAMES = { clay: 'Clay', sea: 'Blue', green: 'Green', red: 'Red', purple: 'Purple' };
+
+let F = [];                 // areas at the level on the map
+let towns = null;           // town circles, once wanted
+let st = null;              // the map
+let picked = null; let hot = null; let view = 'flat'; let isle = 'state';
+let high = true; let all = false; let mode = null;
+let marks = []; let dots = [];
+let embedded = false;
+const wide = matchMedia('(min-width:1121px)');
+const margin = () => Math.max(innerWidth * 0.03, 20); // same as the style sheet
+
+const M = () => getState().selectedVariable;
+const level = () => getState().activeLayer;
+const byTown = () => D.isPoints(M());
+const list = () => (byTown() ? towns || [] : F);
+const theme = () => mode || document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+function paint(k = M()) { const cuts = byTown() ? [] : D.cuts(F, k); return { cuts, colors: COLORS(RAMPS[getState().colorScheme] || RAMPS.clay, theme(), cuts.length + 1) }; }
+let now = { cuts: [], colors: ['#d0714a'] };
+const color = (v) => { let i = 0; while (i < now.cuts.length && v >= now.cuts[i]) i++; return now.colors[i]; };
+const sorted = (l) => l.filter((f) => D.value(f, M()) != null).sort((a, b) => D.value(b, M()) - D.value(a, M()));
+
+export async function start(root) {
+  const page = document.createElement('template'); page.innerHTML = markup; root.replaceWith(page.content);
+  embedded = isEmbedded(); document.documentElement.classList.toggle('embedded', embedded);
+  setMode(); bind();
+  let config;
+  try {
+    let reps; [config, reps] = await Promise.all([loadConfig(), loadRepData()]);
+    await D.initData(config.variables, reps);
+  } catch (e) { return fail(e); }
+
+  setState({ activeLayer: 'house', colorScheme: 'clay' });
+  readFromUrl({ activeLayer: Object.keys(D.LEVELS), colorScheme: Object.keys(RAMPS), selectedVariable: D.menuKeys(), compareVariable: D.menuKeys().filter(D.canCompare) });
+  buildMenus(); drawControls();
+  try { F = await D.loadAreas(level()); } catch (e) { return fail(e); }
+  now = paint(); drawAll();
+
+  subscribe(onState);
+  writeToUrl();
+  document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => openTab(b.dataset.tab, config); });
+  try {
+    st = await createStage($('map'), { theme: theme(), padding, cooperative: embedded || !wide.matches, onHover, onPick: (f) => { if (f !== picked) pick(f, true); }, onFrame: drawMarks });
+    st.map.on('idle', settle);
+    st.setAreas(level(), F); await syncMap(); st.setView('flat', 0); $('wait').hidden = true; if (picked) st.pick(picked); setMarks();
+    if (import.meta.env.DEV) window.__atlas = { st, D };
+  } catch (e) { console.error(e); st = null; $('wait').hidden = false; $('wait').textContent = 'The map could not start in this browser. The numbers still work.'; }
+}
+function fail(e) { console.error('Dashboard data failed to load:', e); $('wait').hidden = false; $('wait').textContent = 'The data did not load. Check your connection and reload the page.'; }
+
+// ── State ──────────────────────────────────────────────────────────────────
+
+async function onState(s, changed) {
+  if ('activeLayer' in changed) {
+    const want = s.activeLayer; let next;
+    try { next = await D.loadAreas(want); } catch (e) { console.error(e); if (level() === want) setState({ activeLayer: F[0]?.level || 'house' }); return; }
+    if (level() !== want) return; // a newer pick is on its way
+    F = next; picked = null; all = false; hot = null; if (want === 'state' && view === 'bars') view = 'flat';
+    st?.setAreas(want, F); if (st) st.setView(view, st.S.view === view ? 0 : 900);
+  }
+  if ('selectedVariable' in changed && s.compareVariable === s.selectedVariable) setState({ compareVariable: null });
+  now = paint(); drawAll(); writeToUrl(); await syncMap(); setMarks();
+}
+
+// Everything the map shows, from the state.
+async function syncMap() {
+  const s = getState(); const only = byTown(); const over = !only && s.showMillionaires;
+  if (only || over) { try { towns = await D.loadTowns(); } catch (e) { console.error(e); } if (only) { now = paint(); drawAll(); } }
+  if (!st) return;
+  const k = only ? null : s.selectedVariable; const cmp = !only && s.compareVariable;
+  const shaky = { 1: [], 2: [] };
+  if (k && s.showReliability) for (const f of F) { const t = D.shaky(f, k); if (t) shaky[t].push(f.id); }
+  st.show({ measure: k || 'alice_rate', paint: now, second: cmp ? { key: cmp, cuts: D.cuts(F, cmp) } : null, shaky, towns: only ? 'only' : over ? 'over' : null, townFeats: towns });
+}
+
+function pick(f, fromMap) {
+  picked = f || null; $('tip').hidden = true;
+  if (f && f.level !== 'state' && f.isle !== isle && isle !== 'state') go(view, f.isle);
+  else if (f && isle === 'state' && (f.level === 'house' || f.level === 'senate')) go(view, f.isle);
+  if (!fromMap && st && st.S.picked !== picked) st.pick(picked);
+  drawAll(); setMarks();
+}
+
+async function go(v, i, ms) {
+  if (v === 'terrain' && view !== 'terrain') {
+    const b = document.querySelector('[data-view=terrain]'); b.setAttribute('aria-busy', 'true');
+    try { await loadHeights(); } catch (e) { console.error(e); say('The terrain did not load. Check your connection and try again.'); return; } finally { b.removeAttribute('aria-busy'); }
+  }
+  view = v; isle = i; if (st) { st.S.island = i; st.setView(v, ms); } drawControls(); setMarks();
+}
+let sayTimer = 0;
+function say(text) { const w = $('wait'); w.textContent = text; w.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(() => { w.hidden = true; }, 5000); }
+
+// ── Text column ────────────────────────────────────────────────────────────
+
+function drawAll() { drawControls(); drawSide(); drawStrip(); }
+
+function drawSide() {
+  const k = M(); const f = picked; const only = byTown(); $('app').classList.toggle('picked', !!f);
+  $('mName').textContent = D.measureName(k); $('mDef').textContent = D.measureNote(k); clampDef();
+  const total = only ? list().reduce((n, t) => n + t.properties.millionaires, 0) : null;
+  const big = only ? (towns ? total.toLocaleString('en-US') : '') : f ? D.showArea(k, f) : D.showState(k);
+  $('big').textContent = big; $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
+  if (only) $('cap').textContent = towns ? `people on the list behind this map, in ${towns.length} towns` : '';
+  else if (f) $('cap').textContent = [f.name, D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') + '.';
+  else $('cap').textContent = `statewide, ${D.measureYear(k)}`;
+  $('lower').replaceChildren(...(only ? townList() : f ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
+}
+function clampDef() { const box = $('mDef'); box.classList.remove('open'); $('more').textContent = 'Read more'; $('more').hidden = box.scrollHeight <= box.clientHeight + 2; }
+
+function rows(items, unit) {
+  return make('ol', { className: `rank${all ? '' : ' short'}` }, ...items.map((f) => {
+    const dot = make('i'); dot.style.background = unit ? 'var(--circle)' : color(D.value(f, M()));
+    const b = make('button', { type: 'button', onclick: () => (unit ? null : pick(f)), onmouseenter: () => st?.hover(f), onmouseleave: () => st?.hover(null) }, dot, make('span', { textContent: f.name }), make('b', { textContent: D.showArea(M(), f) }));
+    b.dataset.id = f.id; return make('li', {}, b);
+  }));
+}
+function ranking() {
+  const items = sorted(F); if (!high) items.reverse(); const what = D.LEVELS[level()].many;
+  const flip = make('button', { type: 'button', className: 'link', id: 'flip', textContent: high ? 'Show lowest first' : 'Show highest first', onclick: () => { high = !high; drawSide(); $('flip').focus(); } });
+  const out = [make('div', { className: 'lh' }, make('h3', { textContent: `${high ? 'Highest' : 'Lowest'} ${what}` }), flip), rows(items)];
+  if (!wide.matches && !all && items.length > 6) out.push(make('button', { type: 'button', className: 'link', textContent: `Show all ${items.length}`, onclick: () => { all = true; drawSide(); } }));
+  out.push(source()); return out;
+}
+const source = () => make('p', { className: 'src', textContent: `Source: ${D.measureSource(M())}` });
+
+const table = (head, body) => make('table', { className: 'also' }, make('thead', {}, make('tr', {}, ...head.map((x) => make('th', { textContent: x, scope: 'col' })))), ...body);
+function card(f) {
+  const own = f.level === 'state'; const kids = [];
+  const groups = D.panelGroups().map((g) => make('tbody', {}, make('tr', { className: 'cat' }, make('th', { textContent: g.label, colSpan: own ? 2 : 3, scope: 'colgroup' })), ...g.keys.filter((k) => D.value(f, k) != null).map((k) => {
+    const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k);
+    const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: D.showState(k) })); return tr;
+  })));
+  if (!own) {
+    const url = `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
+    kids.push(make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })));
+    if (f.rep) kids.push(make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`));
+    if (f.places) kids.push(make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` }));
+    kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: 'View or print the fact sheet' }));
+  } else kids.push(make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' })));
+  kids.push(table(own ? ['Measure', 'State'] : ['Measure', f.level === 'county' ? 'County' : 'District', 'State'], groups), source());
+  return [make('div', { className: 'card' }, ...kids)];
+}
+// The circles count people on one list. The wealth ranges are a separate
+// statewide estimate, so the page says so beside them.
+function townList() {
+  const body = make('tbody', {}, ...MILLIONAIRE_TIERS.map((t) => make('tr', {}, make('td', { textContent: t.range }), make('td', { textContent: t.people.toLocaleString('en-US') }), make('td', { textContent: `$${t.wealth.toFixed(1)}B` }))));
+  const out = [make('div', { className: 'lh' }, make('h3', { textContent: 'Statewide estimate by wealth range, 2024' })), table(['Net worth', 'People', 'Wealth'], [body]), make('div', { className: 'lh' }, make('h3', { textContent: 'On the map, by town' })), Object.assign(rows(sorted(list()), 'town'), { className: `rank town-list${all ? '' : ' short'}` })];
+  if (!wide.matches && !all) out.push(make('button', { type: 'button', className: 'link', textContent: `Show all ${list().length}`, onclick: () => { all = true; drawSide(); } }));
+  out.push(source()); return out;
+}
+
+// ── Every area on one line; its colors are the map's key ───────────────────
+
+const svgEl = (t, a, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (text) n.textContent = text; return n; };
+function drawStrip() {
+  const svg = $('strip'); const k = M(); const has = !byTown() && F.length > 1; svg.toggleAttribute('hidden', !has); $('levels').hidden = byTown(); $('side').style.setProperty('--h', now.colors[1] || now.colors[0]); dots = []; drawKey(); if (!has) return;
+  const W = svg.clientWidth; if (!W) return;
+  const items = F.filter((f) => D.value(f, k) != null); const v = items.map((f) => D.value(f, k)); const lo = Math.min(...v), hi = Math.max(...v); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
+  const out = []; const cut = [lo, ...now.cuts, hi];
+  for (let i = 0; i + 1 < cut.length; i++) { const a = i ? x(cut[i]) : 0; const b = i + 2 === cut.length ? W : x(cut[i + 1]) - 1.5; out.push(svgEl('rect', { x: a, y: base + 4, width: Math.max(0, b - a), height: 7, fill: now.colors[i] })); }
+  // Round numbers on the scale: closer together if fewer than two fit.
+  let ticks = [];
+  for (const parts of [3.4, 5, 8]) {
+    const raw = (hi - lo) / parts || 1; const p = 10 ** Math.floor(Math.log10(raw)); const step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= raw * 0.999); let end = -99; ticks = [];
+    for (let t = Math.ceil(lo / step - 1e-9) * step; t <= hi + step * 1e-6; t += step) { const label = D.tick(k, t); const w = label.length * 8.4; const cx = Math.max(w / 2, Math.min(W - w / 2, x(t))); if (cx - w / 2 < end + 8 || ticks.some((n) => n.textContent === label)) continue; end = cx + w / 2; ticks.push(svgEl('text', { x: cx, y: base + 29, 'text-anchor': 'middle' }, label)); }
+    if (ticks.length > 1) break;
+  }
+  out.push(...ticks);
+  const s = D.isTotal(k) ? null : D.stateValue(k); const sx = s == null || s < lo || s > hi ? null : x(s);
+  if (sx != null) out.push(svgEl('line', { x1: sx, x2: sx, y1: 17, y2: base + 11, stroke: 'currentColor', 'stroke-width': 1.5 }), svgEl('text', { x: Math.max(18, Math.min(W - 18, sx)), y: 12, 'text-anchor': 'middle', class: 'st' }, 'State'));
+  // Dots pile up where values are close; shrink them until the pile fits, and
+  // start a second pile beside the first when dozens share one value.
+  let r = items.length > 30 ? 4.7 : items.length > 6 ? 6 : 8; let put;
+  for (;; r *= 0.88) {
+    put = []; for (const f of [...items].sort((a, b) => D.value(a, k) - D.value(b, k))) { let cx = x(D.value(f, k)); const way = cx > W / 2 ? -1 : 1; let cy = base - r - 1; while (put.some((q) => Math.hypot(q.cx - cx, q.cy - cy) < 2 * r + 0.8)) { cy -= 1; if (r < 3.4 && cy < 17 + r) { cy = base - r - 1; cx += way * (2 * r + 0.8); } } put.push({ f, cx, cy }); }
+    if (r < 3.4 || Math.min(...put.map((q) => q.cy)) > 17 + r) break;
+  }
+  dots = put.map((q) => ({ ...q, r, c: svgEl('circle', { cx: q.cx, cy: q.cy, r, fill: color(D.value(q.f, k)), stroke: 'currentColor', 'stroke-opacity': 0.35, 'stroke-width': 0.8 }) }));
+  svg.replaceChildren(...out, ...dots.map((d) => d.c));
+  svg.setAttribute('aria-label', `${D.measureName(k)} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.show(k, lo)} to ${D.show(k, hi)}. State: ${D.showState(k)}.`); lightStrip();
+}
+function lightStrip() { for (const d of dots) { const on = d.f === hot || d.f === picked; d.c.setAttribute('r', on ? Math.max(8, d.r) : d.r); d.c.setAttribute('stroke-opacity', on ? 1 : 0.35); d.c.setAttribute('stroke-width', on ? 2.4 : 0.8); if (on) d.c.parentNode?.append(d.c); } }
+const nearest = (e) => { const b = $('strip').getBoundingClientRect(); const px = e.clientX - b.left, py = e.clientY - b.top; let best = null, bd = 26; for (const d of dots) { const q = Math.hypot(d.cx - px, d.cy - py); if (q < bd) { bd = q; best = d; } } return best?.f || null; };
+
+function drawKey() {
+  const s = getState(); const out = []; const only = byTown();
+  if (!only && s.compareVariable && view !== 'bars') out.push(make('p', {}, make('span', { className: 'rings', ariaHidden: 'true' }, make('i'), make('i'), make('i')), make('span', { textContent: `Rings: ${D.measureName(s.compareVariable)}, bigger is higher` }), make('button', { type: 'button', className: 'link', textContent: 'Remove', ariaLabel: 'Stop comparing', onclick: () => { setState({ compareVariable: null }); $('second').focus(); } })));
+  if (!only && s.showMillionaires) out.push(make('p', {}, make('i', { className: 'town' }), 'Circles: millionaires by town, bigger is more'));
+  if (!only && s.showReliability) { if (D.hasMoe(s.selectedVariable)) out.push(make('p', {}, make('i', { className: 'h1' }), 'Uncertain', make('i', { className: 'h2' }), 'Unreliable estimate')); else out.push(make('p', { textContent: 'Uncertainty is only known for Census estimates.' })); }
+  $('key').replaceChildren(...out); $('key').hidden = !out.length;
+}
+
+// ── Labels standing on the map ─────────────────────────────────────────────
+
+function setMarks() {
+  if (!st) return; const only = byTown(); const s = getState(); const k = M(); let use;
+  const here = list().filter((f) => isle === 'state' || f.isle === isle);
+  if (picked && !only) use = [[picked, '']]; else if (level() === 'state' && !only) use = [];
+  else { const o = sorted(here); use = o.length ? [[o[0], o.length > 1 ? (only ? 'Most ' : 'Highest ') : '']] : []; if (o.length > 1 && !only && $('mapbox').clientWidth >= 560) use.push([o.at(-1), 'Lowest ']); }
+  const second = !only && view === 'bars' ? s.compareVariable : null;
+  marks.forEach((m) => m.el.remove());
+  marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
+  drawMarks(); settle();
+}
+const edge = () => ({ left: wide.matches ? margin() + 366 : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? 70 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? 108 : 6) });
+function drawMarks() {
+  if (!st || !marks.length) return; const e = edge();
+  for (const k of marks) {
+    const p = st.anchor(k.f); const out = p.x < e.left - 20 || p.x > e.right + 10 || p.y < e.top || p.y > e.bottom + 20; k.el.hidden = out; if (out) continue;
+    const cx = Math.max(e.left + k.w / 2, Math.min(e.right - k.w / 2, p.x + (k.dx || 0)));
+    k.el.classList.toggle('down', !!k.down); k.el.style.transform = `translate(${p.x}px,${p.y}px)`; k.el.style.setProperty('--dx', `${cx - p.x}px`); k.el.style.setProperty('--stem', `${k.stem || 34}px`);
+  }
+}
+// When the camera rests, move each label to the spot that hides the least land,
+// bars, controls and other labels.
+const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+function settle() {
+  if (!st || st.map.isMoving() || !marks.length) return; const e = edge(); const land = st.outline(), poles = st.poles(); const frame = $('mapbox').getBoundingClientRect();
+  const block = (el) => { const t = el.getBoundingClientRect(); return { l: t.left - frame.left, r: t.right - frame.left, t: t.top - frame.top, b: t.bottom - frame.top }; };
+  const used = [block($('zoom'))]; if (wide.matches) used.push(block($('secondBox'))); else for (const id of ['measure', 'big', 'cap']) used.push(block($(id)));
+  // The first label placed limits the next, so try both orders.
+  const place = (order) => { const taken = [...used]; const spots = new Map(); let sum = 0; for (const k of order) {
+    const p = st.anchor(k.f); let best = null;
+    for (const down of [false, true]) for (const stem of [26, 48, 76, 108, 144]) for (const dx of [0, -0.4 * k.w, 0.4 * k.w]) {
+      const cx = Math.max(e.left + k.w / 2, Math.min(e.right - k.w / 2, p.x + dx)); if (Math.abs(cx - p.x) > k.w / 2 - 8) continue; const y0 = down ? p.y + stem + 4 : p.y - stem - 4 - k.h; if (y0 < e.top || y0 + k.h > e.bottom) continue;
+      let cost = stem * 0.012 + (dx ? 0.12 : 0) + (down ? 0.1 : 0); const b = { l: cx - k.w / 2 - 8, r: cx + k.w / 2 + 8, t: y0 - 8, b: y0 + k.h + 8 }; const q = { l: p.x - 7, r: p.x + 7, t: (down ? p.y : p.y - stem) - 7, b: (down ? p.y + stem : p.y) + 7 }; for (const u of taken) cost += 50 * (hits(b, u) + hits(q, u));
+      for (const o of poles) if (hits(b, o)) cost += 1.2;
+      for (const fx of [-0.48, -0.24, 0, 0.24, 0.48]) for (const fy of [0.05, 0.5, 0.95]) if (land.some((r) => st.inRing(r, cx + fx * k.w, y0 + fy * k.h))) cost += poles.length ? 0.04 : 0.2;
+      if (!best || cost < best.cost) best = { cost, down, stem, dx, b, q };
+    }
+    if (best) { spots.set(k, best); taken.push(best.b, best.q); sum += best.cost; }
+  } return { spots, sum }; };
+  const plans = [place(marks)]; if (marks.length > 1) plans.push(place([...marks].reverse()));
+  for (const [k, o] of plans.sort((x, y) => x.sum - y.sum)[0].spots) Object.assign(k, { down: o.down, stem: o.stem, dx: o.dx });
+  drawMarks();
+}
+
+function onHover(f, pt) {
+  if (f !== hot) { hot = f; lightStrip(); $('lower').querySelectorAll('.rank button').forEach((b) => b.classList.toggle('on', !!f && !!f.town === byTown() && b.dataset.id === String(f.id))); }
+  const tip = $('tip'); if (!f) { tip.hidden = true; return; }
+  if (!pt && st) { if (isle !== 'state' && f.isle !== isle) { tip.hidden = true; return; } pt = st.anchor(f); } if (!pt) return;
+  const s = getState(); const k = M(); const lines = [];
+  if (f.town) lines.push(make('b', { textContent: `${f.properties.millionaires} ${f.properties.millionaires === 1 ? 'millionaire' : 'millionaires'}` }), f.name);
+  else {
+    if (!byTown()) lines.push(make('b', { textContent: D.showArea(k, f) })); lines.push(f.name); if (f.name !== f.title) lines.push(make('br'), f.title); if (f.rep) lines.push(make('br'), `${D.LEVELS[f.level].rep} ${f.rep.name} (${f.rep.party})`);
+    if (!byTown() && s.compareVariable) lines.push(make('br'), `${D.measureName(s.compareVariable)}: ${D.showArea(s.compareVariable, f)}`);
+    if (!byTown() && s.showReliability && D.shaky(f, k)) lines.push(make('br'), `${D.shaky(f, k) === 2 ? 'Unreliable' : 'Uncertain'} estimate, ${D.margin(f, k)}`);
+  }
+  tip.replaceChildren(...lines); tip.hidden = false;
+  const W = $('mapbox').clientWidth; const x = Math.min(W - tip.offsetWidth - 10, pt.x + 18); const y = pt.y - tip.offsetHeight - 16; tip.style.transform = `translate(${Math.max(8, x)}px,${y < 8 ? pt.y + 22 : y}px)`;
+}
+
+// ── Controls ───────────────────────────────────────────────────────────────
+
+const press = (sel, key, v) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === v)));
+function drawControls() {
+  const s = getState(); const bars = view === 'bars';
+  press('[data-isle]', 'isle', isle); press('[data-view]', 'view', view); press('[data-level]', 'level', s.activeLayer);
+  document.querySelector('[data-view=bars]').disabled = s.activeLayer === 'state' && !byTown();
+  $('secondBox').hidden = byTown() || s.activeLayer === 'state'; $('secondName').textContent = bars ? 'Bar height' : 'Compare with';
+  const sel = $('second'); if (sel.options.length) { sel.options[0].textContent = bars ? 'same as color' : 'nothing'; sel.value = s.compareVariable || ''; for (const o of sel.options) o.disabled = !!o.value && o.value === s.selectedVariable; }
+  $('shaky').checked = s.showReliability; const acs = D.hasMoe(s.selectedVariable); $('shakyHelp').textContent = acs ? 'Hatches areas where the Census estimate is rough' : 'Only for Census estimates'; $('rich').checked = s.showMillionaires || byTown();
+  document.querySelectorAll('[data-ramp]').forEach((b) => { const on = b.dataset.ramp === (RAMPS[s.colorScheme] ? s.colorScheme : 'clay'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  const url = new URL(location.href); url.search = `?var=${encodeURIComponent(s.selectedVariable)}`; $('openFull').href = url.href; drawKey();
+}
+
+function buildMenus() {
+  $('levels').replaceChildren(...Object.entries(D.LEVELS).map(([k, l]) => { const b = make('button', { type: 'button', textContent: l.button, onclick: () => setState({ activeLayer: k }) }); b.dataset.level = k; return b; }));
+  $('second').replaceChildren(make('option', { value: '' }), ...D.menuGroups().map((g) => { const o = make('optgroup', { label: g.label }); o.append(...g.keys.filter(D.canCompare).map((k) => make('option', { value: k, textContent: D.measureName(k) }))); return o; }));
+  $('ramps').replaceChildren(...Object.entries(RAMPS).map(([k, r]) => { const b = make('button', { type: 'button', role: 'radio', title: RAMP_NAMES[k], ariaLabel: RAMP_NAMES[k], onclick: () => setState({ colorScheme: k }) }); b.dataset.ramp = k; b.style.background = `linear-gradient(90deg,${(r.light || r).map((c, i) => `${c} ${(i / 6) * 100}% ${((i + 1) / 6) * 100}%`).join(',')})`; return b; }));
+}
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʻ'’]/g, '').toLowerCase();
+function drawMeasures() {
+  const q = plain($('mFind').value.trim()); const groups = D.menuGroups().map((g) => ({ ...g, keys: g.keys.filter((k) => plain(`${D.measureName(k)} ${D.measureNote(k)}`).includes(q)) })).filter((g) => g.keys.length);
+  $('mList').replaceChildren(...(groups.length ? groups.map((g) => make('div', { role: 'group', ariaLabel: g.label }, make('h4', { textContent: g.label }), ...g.keys.map((k) => { const b = make('button', { type: 'button', onclick: () => { openMeasures(false); setState({ selectedVariable: k }); $('measure').focus(); } }, make('span', { textContent: D.measureName(k) }), make('b', { textContent: D.isPoints(k) ? '' : D.showState(k) })); if (k === M()) b.setAttribute('aria-current', 'true'); return b; }))) : [make('p', { textContent: 'No measure has that name.' })]));
+}
+function openMeasures(on) { $('measures').hidden = !on; $('measure').setAttribute('aria-expanded', String(on)); if (on) { $('mFind').value = ''; drawMeasures(); $('mList').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }); if (matchMedia('(hover:hover)').matches) $('mFind').focus({ preventScroll: true }); } }
+const openOptions = (on) => { $('optmenu').hidden = !on; $('options').setAttribute('aria-expanded', String(on)); };
+
+// Search covers the districts on the map; from State or Counties it looks
+// through House districts and switches to them.
+let found = []; let at = -1;
+async function search() {
+  const q = plain($('find').value.trim()); if (!q) return closeFound();
+  const lvl = level() === 'senate' ? 'senate' : 'house'; let pool; try { pool = await D.loadAreas(lvl); } catch { return; } if (plain($('find').value.trim()) !== q) return;
+  const score = (p) => (p.startsWith(q) ? 0 : p.split(/[\s-]/).some((w) => w.startsWith(q)) ? 1 : p.includes(q) ? 2 : 9);
+  found = pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/), ...(f.rep ? [`${D.LEVELS[lvl].rep} ${f.rep.name}`] : [])]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = Math.min(score(plain(bare)), score(plain(bare.replace(/^(Rep|Sen)\. /, '')))); if (n < best[0]) best = [n, bare]; } if (String(f.d) === q) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 7);
+  at = found.length ? 0 : -1;
+  $('found').replaceChildren(...(found.length ? found.map(({ f, hit }, i) => { const b = make('button', { type: 'button', id: `hit-${i}`, role: 'option', tabIndex: -1, onclick: () => choose(i) }, make('span', { textContent: hit }), make('b', { textContent: `District ${f.d}` })); return b; }) : [make('p', { textContent: 'No district lists that name.' })])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
+}
+function light() { $('found').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', String(i === at))); if (at >= 0) $('find').setAttribute('aria-activedescendant', `hit-${at}`); else $('find').removeAttribute('aria-activedescendant'); }
+function closeFound() { $('found').hidden = true; $('find').setAttribute('aria-expanded', 'false'); $('find').removeAttribute('aria-activedescendant'); at = -1; }
+async function choose(i) {
+  const hit = found[i]; if (!hit) return; $('find').value = ''; closeFound(); $('find').blur();
+  if (byTown()) setState({ selectedVariable: 'alice_rate' });
+  if (level() !== hit.f.level) { setState({ activeLayer: hit.f.level }); for (let n = 0; n < 100 && F[0]?.level !== hit.f.level; n++) await new Promise((r) => { setTimeout(r, 30); }); }
+  pick(F.find((f) => f.id === hit.f.id)); if (!wide.matches) $('mapbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+
+function bind() {
+  $('isles').onclick = (e) => { const b = e.target.closest('[data-isle]'); if (b) { if (picked) { picked = null; st?.pick(null); drawAll(); } go(view, b.dataset.isle); } };
+  $('views').onclick = (e) => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view, isle); };
+  $('views').onpointerover = (e) => { if (e.target.dataset?.view === 'terrain') loadHeights().catch(() => {}); };
+  $('second').onchange = (e) => setState({ compareVariable: e.target.value || null });
+  $('zoom').onclick = (e) => { const b = e.target.closest('[data-zoom]'); if (b) st?.zoom(+b.dataset.zoom); };
+  $('reset').onclick = () => { if (picked) { picked = null; st?.pick(null); drawAll(); } go('flat', 'state'); };
+  $('strip').onpointermove = (e) => { const f = nearest(e); if (st) st.hover(f); else onHover(f); };
+  $('strip').onpointerleave = () => (st ? st.hover(null) : onHover(null));
+  $('strip').onclick = (e) => { const f = nearest(e); if (f) pick(f); };
+  $('measure').onclick = () => openMeasures($('measures').hidden); $('mFind').oninput = drawMeasures;
+  $('mFind').onkeydown = (e) => { if (e.key === 'Enter') $('mList').querySelector('button')?.click(); if (e.key === 'ArrowDown') { e.preventDefault(); $('mList').querySelector('button')?.focus(); } };
+  $('mList').onkeydown = (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const b = [...$('mList').querySelectorAll('button')]; b[b.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)]?.focus(); };
+  $('more').onclick = () => { const on = $('mDef').classList.toggle('open'); $('more').textContent = on ? 'Read less' : 'Read more'; };
+  $('options').onclick = () => openOptions($('optmenu').hidden);
+  $('shaky').onchange = (e) => setState({ showReliability: e.target.checked });
+  $('rich').onchange = (e) => { if (!e.target.checked && byTown()) setState({ showMillionaires: false, selectedVariable: 'alice_rate' }); else setState({ showMillionaires: e.target.checked }); };
+  $('ramps').onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const b = [...$('ramps').children]; const n = b[(b.indexOf(document.activeElement) + d + b.length) % b.length]; n.focus(); n.click(); };
+  $('find').oninput = search;
+  $('find').onkeydown = (e) => { if (e.key === 'Enter' && at >= 0) { e.preventDefault(); choose(at); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('found').hidden) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; light(); } };
+  $('found').onmousedown = (e) => e.preventDefault();
+  $('openFull').hidden = !embedded;
+  $('mode').onclick = () => { mode = theme() === 'dark' ? 'light' : 'dark'; setMode(); };
+  document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (!e.target.closest('.pick')) openMeasures(false); if (!e.target.closest('.find')) closeFound(); if (!e.target.closest('.opts')) openOptions(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input,textarea,select') && $('tab-data').hidden) { e.preventDefault(); $('find').focus(); return; }
+    if (e.key !== 'Escape') return;
+    if (!$('measures').hidden) { openMeasures(false); $('measure').focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (picked) pick(null);
+  });
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { mode = null; setMode(); });
+  new MutationObserver(() => { mode = null; setMode(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  wide.addEventListener('change', () => { st?.setCooperative(embedded || !wide.matches); });
+  let size = ''; let wait = 0;
+  new ResizeObserver(() => { const b = $('mapbox'); const s = `${b.clientWidth}x${b.clientHeight}`; if (s === size || !b.clientWidth) return; size = s; clearTimeout(wait); wait = setTimeout(() => { if (F.length) drawAll(); if (st) { st.refit(0); setMarks(); } }, 120); }).observe($('mapbox'));
+  document.fonts?.ready.then(() => { if (F.length) { drawSide(); setMarks(); } });
+}
+
+const padding = () => (wide.matches ? { left: margin() + 396, right: 70, top: 92, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 200 : 214, bottom: 30 });
+function setMode() {
+  const m = theme(); const el = document.documentElement; if (el.dataset.mode === m) return; el.dataset.mode = m; $('mode').textContent = m === 'dark' ? 'Light' : 'Dark';
+  if (!F.length) return; now = paint(); drawSide(); drawStrip(); if (st) { st.setTheme(m); syncMap(); } analysis?.then((a) => a.refresh());
+}
+
+// ── Data tab ───────────────────────────────────────────────────────────────
+// Brings in Plotly, most of the page's code, so it loads when first opened.
+let analysis = null;
+async function openTab(tab, config) {
+  press('[data-tab]', 'tab', tab); const data = tab === 'data'; $('tab-data').hidden = !data; $('app').classList.toggle('showing-data', data); if (!data) { scrollTo(0, 0); return; }
+  const chart = $('da-chart'); if (!analysis) { chart.innerHTML = '<p class="da-loading">Loading…</p>'; analysis = import('../analysis-main.js'); }
+  try { await (await analysis).initAnalysis(config); } catch (e) { analysis = null; console.error(e); chart.innerHTML = '<p class="da-error">Couldn’t load the data view. Check your connection and try again.</p>'; }
+}

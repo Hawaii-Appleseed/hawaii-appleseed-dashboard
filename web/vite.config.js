@@ -3,7 +3,8 @@ import { resolve } from 'path';
 import { variablesConfig } from './scripts/variables-config.mjs';
 
 export default defineConfig(({ mode }) => ({
-  base: mode === 'production' ? '/hawaii-appleseed-dashboard/' : '/',
+  // PREVIEW_BASE=./ builds a copy that runs from any folder.
+  base: process.env.PREVIEW_BASE || (mode === 'production' ? '/hawaii-appleseed-dashboard/' : '/'),
   root: '.',
   publicDir: 'public',
   // /config/variables.json is built from src/config/variables.json, which
