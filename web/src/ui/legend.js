@@ -347,7 +347,7 @@ function updateMillionairesControl() {
   const color = isVariable ? (getSchemeColors(s.colorScheme)[6] || '#2171b5') : '#ec7014';
   els.milKey.hidden = !on;
   els.milKey.innerHTML = on
-    ? `<div class="key-row"><span class="key-swatch is-circle" style="background-color:${color}"></span>Circle size = number of millionaires</div>${tiersTable()}`
+    ? `<div class="key-row"><span class="key-swatch is-circle" style="background-color:${color}"></span>Circles = people on Wealth-X’s list</div>${tiersTable()}`
     : '';
 }
 

@@ -455,18 +455,23 @@ export function selectFeature(level, feature, { focusPanel = false } = {}) {
 // Points-layer interaction (Millionaires-style city markers)
 //
 // Simpler than the polygon path: just a hover tooltip showing
-// `<city>: <count> <noun>`. No info-panel open on click — the marker
-// itself is the deliverable. Privacy: never reads name/org/age/gender
+// `<city>: <count> on Wealth-X’s list`. No info-panel open on click — the
+// marker itself is the deliverable. Privacy: never reads name/org/age/gender
 // (those fields don't exist in the source GeoJSON anyway).
 // ---------------------------------------------------------------------------
 
+// The circles count the people named on one list, Altrata's Wealth-X, and not
+// every millionaire in the town: far fewer than the statewide totals in the
+// legend's table. So the tooltip says whose list it is, as the legend's key
+// does (updateMillionairesControl in legend.js).
 function buildPointsTooltipContent(properties) {
   const city = properties.city || 'Unknown';
   const count = Number(properties.millionaire_count) || 0;
-  const noun = count === 1 ? 'millionaire' : 'millionaires';
+  // Normal figures for the words: the tabular ones .tt-stat-value sets for its
+  // number would space out the hyphen in "Wealth-X".
   return `<div class="tt-name">${escapeHtml(city)}</div>` +
          `<div class="tt-stat-card">` +
-         `<div class="tt-stat-value">${count.toLocaleString()} ${noun}</div>` +
+         `<div class="tt-stat-value">${count.toLocaleString()} <span style="font-variant-numeric:normal">on Wealth-X’s list</span></div>` +
          `</div>`;
 }
 
