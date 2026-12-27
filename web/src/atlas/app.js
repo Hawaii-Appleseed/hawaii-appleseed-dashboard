@@ -366,21 +366,35 @@ function showTopic(id) {
 }
 const openOptions = (on) => { $('optmenu').hidden = !on; $('options').setAttribute('aria-expanded', String(on)); };
 
-// Search covers the districts on the map; from State or Counties it looks
-// through House districts and switches to them.
+// Search finds measures by name, then places among the districts on the map;
+// from State or Counties it looks through House districts and switches to them.
 let found = []; let at = -1;
+const score = (text, q) => { const p = plain(text); return p.startsWith(q) ? 0 : p.split(/[\s-]/).some((w) => w.startsWith(q)) ? 1 : p.includes(q) ? 2 : 9; };
+// A measure also answers to its menu heading ("tax credit") and to the words of
+// its key ("rent burden"), ranked below a match on its name.
+function findMeasures(q) {
+  if (q.length < 2) return [];
+  const also = (k) => `${Object.values(PARTS).flatMap((t) => t.parts).find(([, keys]) => keys.includes(k))?.[0] || ''} ${k.replaceAll('_', ' ')}`;
+  return D.menuKeys().map((k) => { const hit = D.measureName(k); const n = score(hit, q); return { k, hit, n: n < 9 ? n : plain(also(k)).includes(q) ? 3 : 9 }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n).slice(0, 8);
+}
+function findPlaces(q, pool, lvl) {
+  return pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/), ...(f.rep ? [`${D.LEVELS[lvl].rep} ${f.rep.name}`] : [])]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = Math.min(score(bare, q), score(bare.replace(/^(Rep|Sen)\. /, ''), q)); if (n < best[0]) best = [n, bare]; } if (String(f.d) === q) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 7);
+}
 async function search() {
   const q = plain($('find').value.trim()); if (!q) return closeFound();
-  const lvl = level() === 'senate' ? 'senate' : 'house'; let pool; try { pool = await D.loadAreas(lvl); } catch { return; } if (plain($('find').value.trim()) !== q) return;
-  const score = (p) => (p.startsWith(q) ? 0 : p.split(/[\s-]/).some((w) => w.startsWith(q)) ? 1 : p.includes(q) ? 2 : 9);
-  found = pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/), ...(f.rep ? [`${D.LEVELS[lvl].rep} ${f.rep.name}`] : [])]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = Math.min(score(plain(bare)), score(plain(bare.replace(/^(Rep|Sen)\. /, '')))); if (n < best[0]) best = [n, bare]; } if (String(f.d) === q) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 7);
-  at = found.length ? 0 : -1;
-  $('found').replaceChildren(...(found.length ? found.map(({ f, hit }, i) => { const b = make('button', { type: 'button', id: `hit-${i}`, role: 'option', tabIndex: -1, onclick: () => choose(i) }, make('span', { textContent: hit }), make('b', { textContent: `District ${f.d}` })); return b; }) : [make('p', { textContent: 'No district lists that name.' })])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
+  const lvl = level() === 'senate' ? 'senate' : 'house'; let pool = []; try { pool = await D.loadAreas(lvl); } catch { /* measures can still be found */ } if (plain($('find').value.trim()) !== q) return;
+  // Whichever kind matches better comes first.
+  const groups = [['Measures', findMeasures(q)], ['Places', findPlaces(q, pool, lvl)]].filter(([, l]) => l.length).sort((a, b) => a[1][0].n - b[1][0].n);
+  found = groups.flatMap(([, l]) => l); at = found.length ? 0 : -1;
+  let i = 0;
+  const option = ({ f, k, hit }) => { const n = i++; return make('button', { type: 'button', id: `hit-${n}`, role: 'option', tabIndex: -1, onclick: () => choose(n) }, make('span', { textContent: hit }), make('b', { textContent: k ? (D.isPoints(k) ? '' : D.showState(k)) : `District ${f.d}` })); };
+  $('found').replaceChildren(...(found.length ? groups.map(([label, l]) => make('div', { role: 'group', ariaLabel: label }, make('h4', { textContent: label, ariaHidden: 'true' }), ...l.map(option))) : [make('p', { textContent: 'No measure or place by that name.' })])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
 }
-function light() { $('found').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', String(i === at))); if (at >= 0) $('find').setAttribute('aria-activedescendant', `hit-${at}`); else $('find').removeAttribute('aria-activedescendant'); }
+function light() { $('found').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === at)); if (i === at) b.scrollIntoView({ block: 'nearest' }); }); if (at >= 0) $('find').setAttribute('aria-activedescendant', `hit-${at}`); else $('find').removeAttribute('aria-activedescendant'); }
 function closeFound() { $('found').hidden = true; $('find').setAttribute('aria-expanded', 'false'); $('find').removeAttribute('aria-activedescendant'); at = -1; }
 async function choose(i) {
   const hit = found[i]; if (!hit) return; $('find').value = ''; closeFound(); $('find').blur();
+  if (hit.k) { setState({ selectedVariable: hit.k }); if (!wide.matches) scrollTo(0, 0); return; }
   if (byTown()) setState({ selectedVariable: 'alice_rate' });
   if (level() !== hit.f.level) { setState({ activeLayer: hit.f.level }); for (let n = 0; n < 100 && F[0]?.level !== hit.f.level; n++) await new Promise((r) => { setTimeout(r, 30); }); }
   pick(F.find((f) => f.id === hit.f.id)); if (!wide.matches) $('mapbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -401,7 +415,7 @@ function bind() {
   $('shaky').onchange = (e) => setState({ showReliability: e.target.checked });
   $('rich').onchange = (e) => { if (!e.target.checked && byTown()) setState({ showMillionaires: false, selectedVariable: 'alice_rate' }); else setState({ showMillionaires: e.target.checked }); };
   $('ramps').onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const b = [...$('ramps').children]; const n = b[(b.indexOf(document.activeElement) + d + b.length) % b.length]; n.focus(); n.click(); };
-  $('find').oninput = search;
+  $('find').oninput = async () => { await search(); if (!wide.matches && !$('found').hidden) $('find').scrollIntoView({ block: 'start' }); };
   $('find').onkeydown = (e) => { if (e.key === 'Enter' && at >= 0) { e.preventDefault(); choose(at); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('found').hidden) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; light(); } };
   $('found').onmousedown = (e) => e.preventDefault();
   $('openFull').hidden = !embedded;

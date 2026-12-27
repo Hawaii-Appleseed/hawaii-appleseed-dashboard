@@ -225,3 +225,6 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(min-width:720px) and (max-width:1120px){.topics{grid-column:1/-1}.geo{grid-column:1}}
 @media(min-width:720px) and (max-width:1120px){.topics{gap:6px}.topic{padding:0 12px;font-size:14px;gap:6px}}
 @media(min-width:561px) and (max-width:779px){.big{margin-top:152px}.cap{margin-top:234px}.mapbox{height:650px}}
+
+#found{inset-inline:0 auto;width:max(100%,330px);max-width:calc(100vw - 2*var(--gut))}
+.bar:has(#found:not([hidden])){z-index:7}
