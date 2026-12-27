@@ -2,7 +2,7 @@
   "house_1": {
     "name": "Matthias Kusch",
     "party": "D",
-    "areas": "Hāmākua, portion of Hilo, Ka'ūmana"
+    "areas": "Hāmākua, portion of Hilo, Kaūmana"
   },
   "house_2": {
     "name": "Sue L. Keohokapu-Lee Loy",
@@ -12,7 +12,7 @@
   "house_3": {
     "name": "Chris Todd",
     "party": "D",
-    "areas": "Portion of Hilo, Keaukaha, Orchidlands Estate, Ainaloa, Hawaiian Acres, Fern Acres, portions of Kurtistown and Kea'au"
+    "areas": "Portion of Hilo, Keaukaha, Orchidlands Estate, Ainaloa, Hawaiian Acres, Fern Acres, portions of Kurtistown and Keaʻau"
   },
   "house_4": {
     "name": "Greggor Ilagan",
@@ -22,27 +22,27 @@
   "house_5": {
     "name": "Jeanne Kapela",
     "party": "D",
-    "areas": "Portions of Kea'au and Kurtistown, Mountain View, Glenwood, Fern Forest, Volcano, Pāhala, Punalu'u, Nā'ālehu, Wai'ōhinu, Hawaiian Ocean View, Ho'okena"
+    "areas": "Portions of Keaʻau and Kurtistown, Mountain View, Glenwood, Fern Forest, Volcano, Pāhala, Punaluʻu, Nāʻālehu, Waiʻōhinu, Hawaiian Ocean View, Hoʻokena"
   },
   "house_6": {
     "name": "Kirstin Kahaloa",
     "party": "D",
-    "areas": "Hōnaunau, Nāpo'opo'o, Captain Cook, Kealakekua, Keauhou, Hōlualoa, Kailua-Kona"
+    "areas": "Hōnaunau, Nāpoʻopoʻo, Captain Cook, Kealakekua, Keauhou, Hōlualoa, Kailua-Kona"
   },
   "house_7": {
     "name": "Nicole E. Lowen",
     "party": "D",
-    "areas": "Kailua-Kona, Honokōhau, Kalaoa, Pu'uanahulu, Puakō, portion of Waikōloa"
+    "areas": "Kailua-Kona, Honokōhau, Kalaoa, Puʻuanahulu, Puakō, portion of Waikōloa"
   },
   "house_8": {
     "name": "David A. Tarnas",
     "party": "D",
-    "areas": "Hawi, Hala'ula, Waimea, Makahalau, Waiki'i, Waikōloa, Kawaihae, and Māhukona"
+    "areas": "Hawi, Halaʻula, Waimea, Makahalau, Waikiʻi, Waikōloa, Kawaihae, and Māhukona"
   },
   "house_9": {
     "name": "Justin H. Woodson",
     "party": "D",
-    "areas": "Kahului, Pu'unēnē, portion of Wailuku"
+    "areas": "Kahului, Puʻunēnē, portion of Wailuku"
   },
   "house_10": {
     "name": "Tyson K. Miyake",
@@ -52,55 +52,55 @@
   "house_11": {
     "name": "Terez Amato",
     "party": "D",
-    "areas": "Portion of Mā'alaea, Kīhei, Keawakapu, Wailea, Mākena, Kanahena, Keone'ō'io"
+    "areas": "Portion of Māʻalaea, Kīhei, Keawakapu, Wailea, Mākena, Kanahena, Keoneʻōʻio"
   },
   "house_12": {
     "name": "Kyle T. Yamashita",
     "party": "D",
-    "areas": "Portion of Keāhua, Hāli'imaile, Pukalani, Makawao, Pūlehu, Waiakoa, Kēōkea, and 'Ulupalakua"
+    "areas": "Portion of Keāhua, Hāliʻimaile, Pukalani, Makawao, Pūlehu, Waiakoa, Kēōkea, and ʻUlupalakua"
   },
   "house_13": {
     "name": "Mahina M. Poepoe",
     "party": "D",
-    "areas": "Molokai', Lāna'i, Kaho'olawe, portion of Kahului, Ha'ikū, Pe'ahi, Huelo, Nāhiku, Hāna, Kīpahulu"
+    "areas": "Molokaʻi, Lānaʻi, Kahoʻolawe, portion of Kahului, Haʻikū, Peʻahi, Huelo, Nāhiku, Hāna, Kīpahulu"
   },
   "house_14": {
-    "name": "Elle Cochran",
-    "party": "D",
-    "areas": "Kahakuloa, Waihe'e, portions of Wai'ehu and Mā'alaea, Olowalu, Lahaina, Lahainaluna, Kā'anapali, Māhinahina Camp, Kahana, Honokahua"
+    "name": "Pāʻele Kiakona",
+    "party": "G",
+    "areas": "Kahakuloa, Waiheʻe, portions of Waiehu and Māʻalaea, Olowalu, Lahaina, Lahainaluna, Kāʻanapali, Māhinahina Camp, Kahana, Honokahua"
   },
   "house_15": {
     "name": "Nadine K. Nakamura",
     "party": "D",
-    "areas": "Hā'ena, Wainiha, Hanalei, Princeville, Kīlauea, Anahola, Keālia, Kāpa'a, portion of Wailuā, Kawaihau"
+    "areas": "Hāʻena, Wainiha, Hanalei, Princeville, Kīlauea, Anahola, Keālia, Kapaʻa, portion of Wailuā, Kawaihau"
   },
   "house_16": {
     "name": "Luke A. Evslin",
     "party": "D",
-    "areas": "Wailuā, Hanamā'ulu, Kapaia, Līhu'e, Puhi, portion of 'Ōma'o"
+    "areas": "Wailuā, Hanamāʻulu, Kapaia, Līhuʻe, Puhi, portion of ʻŌmaʻo"
   },
   "house_17": {
     "name": "Dee Morikawa",
     "party": "D",
-    "areas": "Ni'ihau, portion of 'Ōma'o, Kōloa, Po'ipū, Lāwa'i, Kalāheo, 'Ele'ele, Hanapēpē, Kaawanui Village, Pākalā Village, Waimea, Kekaha"
+    "areas": "Niʻihau, portion of ʻŌmaʻo, Kōloa, Poʻipū, Lāwaʻi, Kalāheo, ʻEleʻele, Hanapēpē, Kaawanui Village, Pākalā Village, Waimea, Kekaha"
   },
   "house_18": {
-    "name": "Joe Gedeon",
-    "party": "R",
+    "name": "James Wataru",
+    "party": "D",
     "areas": "Portlock, Hawaiʻi Kai, Kalama Valley"
   },
   "house_19": {
     "name": "Mark J. Hashem",
     "party": "D",
-    "areas": "Wai'alae-Kāhala, 'Āina Haina, Niu Valley, Kuli'ou'ou"
+    "areas": "Waiʻalae-Kāhala, ʻĀina Haina, Niu Valley, Kuliʻouʻou"
   },
   "house_20": {
     "name": "Tina Nakada Grandinetti",
     "party": "D",
-    "areas": "Kāhala, Ka'alāwai, Wai'alae, Kaimukī, Kapahulu"
+    "areas": "Kāhala, Kaʻalāwai, Waiʻalae, Kaimukī, Kapahulu"
   },
   "house_21": {
-    "name": "Jackson Sayama",
+    "name": "Derek Turbin",
     "party": "D",
     "areas": "Wilhelmina Rise, Maunalani Heights, St. Louis Heights"
   },
@@ -112,7 +112,7 @@
   "house_23": {
     "name": "Ikaika Olds",
     "party": "D",
-    "areas": "Mō'ili'ili, McCully"
+    "areas": "Mōʻiliʻili, McCully"
   },
   "house_24": {
     "name": "Adrian K. Tam",
@@ -122,20 +122,20 @@
   "house_25": {
     "name": "Kim Coco Iwamoto",
     "party": "D",
-    "areas": "Ala Moana, Kaka'ako, Downtown"
+    "areas": "Ala Moana, Kakaʻako, Downtown"
   },
   "house_26": {
-    "name": "Della Au Belatti",
+    "name": "Ian Ross",
     "party": "D",
     "areas": "Makiki, Punchbowl"
   },
   "house_27": {
     "name": "Jenna Takenouchi",
     "party": "D",
-    "areas": "Pacific Heights, Nu'uanu, Liliha"
+    "areas": "Pacific Heights, Nuʻuanu, Liliha"
   },
   "house_28": {
-    "name": "Daniel Holt",
+    "name": "M. Cov Ratcliffe",
     "party": "D",
     "areas": "Sand Island, Iwilei, Chinatown"
   },
@@ -147,7 +147,7 @@
   "house_30": {
     "name": "Shirley Ann Templo",
     "party": "D",
-    "areas": "Kalihi, Kalihi Kai, Ke'ehi Lagoon, Hickam Village"
+    "areas": "Kalihi, Kalihi Kai, Keʻehi Lagoon, Hickam Village"
   },
   "house_31": {
     "name": "Linda Ichiyama",
@@ -155,14 +155,14 @@
     "areas": "Fort Shafter Flats, Salt Lake, Pearl Harbor"
   },
   "house_32": {
-    "name": "Garner M. Shimizu",
-    "party": "R",
-    "areas": "Fort Shafter, Moanalua, Āliamanu, Foster Village, portions of 'Aiea and Hālawa"
+    "name": "Micah Aiu",
+    "party": "D",
+    "areas": "Fort Shafter, Moanalua, Āliamanu, Foster Village, portions of ʻAiea and Hālawa"
   },
   "house_33": {
     "name": "Sam Satoru Kong",
     "party": "D",
-    "areas": "Portion of Hālawa, 'Aiea, Waimalu"
+    "areas": "Portion of Hālawa, ʻAiea, Waimalu"
   },
   "house_34": {
     "name": "Gregg Takayama",
@@ -175,14 +175,14 @@
     "areas": "Portions of Pearl City and Waipahū, Crestview"
   },
   "house_36": {
-    "name": "Rachelle F. Lamosao",
+    "name": "Daisy Hartsfield",
     "party": "D",
     "areas": "Waipahū"
   },
   "house_37": {
     "name": "Trish La Chica",
     "party": "D",
-    "areas": "Portions of Waipi'o and Mililani"
+    "areas": "Portions of Waipiʻo and Mililani"
   },
   "house_38": {
     "name": "Lauren Cheape Matsumoto",
@@ -190,19 +190,19 @@
     "areas": "Portions of Mililani and Waipio Acres, Mililani Mauka"
   },
   "house_39": {
-    "name": "Elijah Pierick",
-    "party": "R",
+    "name": "Corey Rosenlee",
+    "party": "D",
     "areas": "Royal Kunia, portion of Waipahu, Honouliuli, portion of Lower Village"
   },
   "house_40": {
     "name": "Julie Reyes Oda",
     "party": "R",
-    "areas": "Portions of Lower Village and 'Ewa Beach, Iroquois Point"
+    "areas": "Portions of Lower Village and ʻEwa Beach, Iroquois Point"
   },
   "house_41": {
     "name": "David Alcos III",
     "party": "R",
-    "areas": "Portion of 'Ewa Beach, Ocean Pointe, Barbers Point"
+    "areas": "Portion of ʻEwa Beach, Ocean Pointe, Barbers Point"
   },
   "house_42": {
     "name": "Diamond Garcia",
@@ -217,12 +217,12 @@
   "house_44": {
     "name": "Darius K. Kila",
     "party": "D",
-    "areas": "Honokai Hale, Nānākuli, Mā'ili"
+    "areas": "Honokai Hale, Nānākuli, Māʻili"
   },
   "house_45": {
     "name": "Christopher L. Muraoka",
     "party": "R",
-    "areas": "Wai'anae, Mākaha"
+    "areas": "Waiʻanae, Mākaha"
   },
   "house_46": {
     "name": "Amy Perruso",
@@ -232,22 +232,22 @@
   "house_47": {
     "name": "Sean Quinlan",
     "party": "D",
-    "areas": "Waialua, Hale'iwa, Kawailoa Beach, Waimea, Sunset Beach, Waiale'e, Kawela Bay, Kahuku, Lā'ie, Hau'ula, Punalu'u, Kahana"
+    "areas": "Waialua, Haleʻiwa, Kawailoa Beach, Waimea, Sunset Beach, Waialeʻe, Kawela Bay, Kahuku, Lāʻie, Hauʻula, Punaluʻu, Kahana"
   },
   "house_48": {
     "name": "Lisa Kitagawa",
     "party": "D",
-    "areas": "Ka'a'awa, Kahalu'u, 'Āhuimanu, He'eia, Kāne'ohe"
+    "areas": "Kaʻaʻawa, Kahaluʻu, ʻĀhuimanu, Heʻeia, Kāneʻohe"
   },
   "house_49": {
     "name": "Scot Z. Matayoshi",
     "party": "D",
-    "areas": "Portion of Kāne'ohe, Pūʻōhala Village, Maunawili"
+    "areas": "Portion of Kāneʻohe, Pūʻōhala Village, Maunawili"
   },
   "house_50": {
     "name": "Mike Lee",
     "party": "D",
-    "areas": "Kailua, portion of Kāne'ohe Bay"
+    "areas": "Kailua, portion of Kāneʻohe Bay"
   },
   "house_51": {
     "name": "Lisa Marten",
@@ -257,7 +257,7 @@
   "senate_1": {
     "name": "Lorraine R. Inouye",
     "party": "D",
-    "areas": "Hilo, Pauka'a, Papaikou, Pepe'ekeo"
+    "areas": "Hilo, Paukaʻa, Papaikou, Pepeʻekeo"
   },
   "senate_2": {
     "name": "Joy A. San Buenaventura",
@@ -267,7 +267,7 @@
   "senate_3": {
     "name": "Dru Mamo Kanuha",
     "party": "D",
-    "areas": "Kona, Ka'ū, Volcano"
+    "areas": "Kona, Kaʻū, Volcano"
   },
   "senate_4": {
     "name": "Herbert M. 'Tim' Richards III",
@@ -277,30 +277,30 @@
   "senate_5": {
     "name": "Troy N. Hashimoto",
     "party": "D",
-    "areas": "Wailuku, Kahului, Waihe'e, Waikapu Mauka, Wai'ehu"
+    "areas": "Wailuku, Kahului, Waiheʻe, Waikapu Mauka, Waiehu"
   },
   "senate_6": {
     "name": "Angus L.K. McKelvey",
     "party": "D",
-    "areas": "West Maui, South Maui, Moloka'i, Lāna'i, Kaho'olawe"
+    "areas": "West Maui, South Maui, Molokaʻi, Lānaʻi, Kahoʻolawe"
   },
   "senate_7": {
     "name": "Lynn DeCoite",
     "party": "D",
-    "areas": "East Maui, Moloka'i, Lāna'i, Kaho'olawe"
+    "areas": "East Maui, Molokaʻi, Lānaʻi, Kahoʻolawe"
   },
   "senate_8": {
     "name": "Ronald D. Kouchi",
     "party": "D",
-    "areas": "Kaua'i, Ni'ihau"
+    "areas": "Kauaʻi, Niʻihau"
   },
   "senate_9": {
     "name": "Stanley Chang",
     "party": "D",
-    "areas": "Hawai'i Kai, Waikīkī, Ala Moana, Kaka'ako"
+    "areas": "Hawaiʻi Kai, Waikīkī, Ala Moana, Kakaʻako"
   },
   "senate_10": {
-    "name": "Les Ihara",
+    "name": "Jackson D. Sayama",
     "party": "D",
     "areas": "Pālolo, St. Louis Heights, Kaimukī, Kāhala"
   },
@@ -315,14 +315,14 @@
     "areas": "Waikīkī, McCully, Mōʻiliʻili, Ala Wai"
   },
   "senate_13": {
-    "name": "Karl Rhoads",
+    "name": "Tricia Nakamatsu",
     "party": "D",
-    "areas": "Downtown, Iwilei, Kalihi, Nu'uanu"
+    "areas": "Downtown, Iwilei, Kalihi, Nuʻuanu"
   },
   "senate_14": {
     "name": "Donna Mercado Kim",
     "party": "D",
-    "areas": "Kalihi Valley, Liliha, 'Ālewa Heights, Pu'unui"
+    "areas": "Kalihi Valley, Liliha, ʻĀlewa Heights, Puʻunui"
   },
   "senate_15": {
     "name": "Glenn Wakai",
@@ -332,25 +332,25 @@
   "senate_16": {
     "name": "Brandon J.C. Elefante",
     "party": "D",
-    "areas": "'Aiea, Hālawa, Pearlridge, 'Aiea Heights"
+    "areas": "ʻAiea, Hālawa, Pearlridge, ʻAiea Heights"
   },
   "senate_17": {
     "name": "Donovan M. Dela Cruz",
     "party": "D",
-    "areas": "Wahiawā, Mililani, Mililani Mauka, Waipi'o Acres, Whitmore Village"
+    "areas": "Wahiawā, Mililani, Mililani Mauka, Waipiʻo Acres, Whitmore Village"
   },
   "senate_18": {
-    "name": "Michelle N. Kidani",
+    "name": "Danielle Bass",
     "party": "D",
-    "areas": "Mililani Town, Waipi'o Gentry, Crestview, Waikele"
+    "areas": "Mililani Town, Waipiʻo Gentry, Crestview, Waikele"
   },
   "senate_19": {
-    "name": "Rachelle Lamosao",
+    "name": "Rachele Lamosao",
     "party": "D",
     "areas": "Waipahu, Crestview, Village Park, Waikele"
   },
   "senate_20": {
-    "name": "Kurt Fevella",
+    "name": "Bob McDermott",
     "party": "R",
     "areas": "Ewa Beach, Ocean Pointe, Ewa by Gentry, Iroquois Point"
   },
@@ -362,21 +362,21 @@
   "senate_22": {
     "name": "Samantha DeCorte",
     "party": "R",
-    "areas": "Kapolei, 'Ewa Beach, Ocean Pointe, 'Ewa by Gentry"
+    "areas": "Kapolei, ʻEwa Beach, Ocean Pointe, ʻEwa by Gentry"
   },
   "senate_23": {
     "name": "Brenton Awa",
-    "party": "R",
-    "areas": "Ko'olauloa, Ko'olaupoko, Kahuku, La'ie, Hau'ula, Punalu'u"
+    "party": "I",
+    "areas": "Koʻolauloa, Koʻolaupoko, Kahuku, Laʻie, Hauʻula, Punaluʻu"
   },
   "senate_24": {
     "name": "Jarrett Keohokalole",
     "party": "D",
-    "areas": "Kāne'ohe, Kailua, He'eia, Ahuimanu"
+    "areas": "Kāneʻohe, Kailua, Heʻeia, Ahuimanu"
   },
   "senate_25": {
     "name": "Chris Lee",
     "party": "D",
-    "areas": "Kailua, Lanikai, Waimānalo, Hawai'i Kai"
+    "areas": "Kailua, Lanikai, Waimānalo, Hawaiʻi Kai"
   }
 }
