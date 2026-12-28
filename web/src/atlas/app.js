@@ -209,13 +209,13 @@ function drawPanel(f) {
   box.replaceChildren(arrow, head, list, grip('gripPanel', 'panel', 'Width of this panel'), grip('gripLow', 'low', 'Height of this panel'), grip('gripBoth', 'both')); list.scrollTop = top; if (key) list.querySelector(`[data-k="${key}"]`)?.focus({ preventScroll: true });
 }
 
-// Where and when, beside the headline number, as large as the space allows. If
+// Where and when, beside the headline number, a little smaller if it has to be. If
 // the name or the number is too long for that, it goes under the number (on phones, back into the caption).
 function fitSpot() {
   const box = $('big'); const spot = box.querySelector('.spot'); box.classList.remove('under'); if (!spot) return;
   const place = spot.firstChild; const num = box.firstChild; if (!num.offsetWidth) return;
   const over = () => place.scrollWidth > place.clientWidth || spot.scrollWidth > spot.clientWidth || spot.offsetHeight > num.offsetHeight + 8;
-  place.style.fontSize = ''; for (let size = Math.floor(parseFloat(getComputedStyle(place).fontSize)); over() && size >= 17; size--) place.style.fontSize = `${size}px`;
+  place.style.fontSize = ''; for (let size = Math.floor(parseFloat(getComputedStyle(place).fontSize)); over() && size >= 15; size--) place.style.fontSize = `${size}px`;
   if (over()) { place.style.fontSize = ''; box.classList.add('under'); }
 }
 
