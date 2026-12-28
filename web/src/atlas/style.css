@@ -372,3 +372,9 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .app .tabs{margin-inline-start:-14px}
 @media(max-width:1120px){.app .tabs{margin-inline-start:-8px}}
 @media(max-width:799px){.app .tabs{justify-self:start;margin-inline-start:calc(var(--gut) - 10px);margin-bottom:8px}}
+/* The topic buttons sit in the sea: see-through, no shadow, the current topic
+   whiter. The blur keeps the words readable when the map slides underneath. */
+.topic,.topic.on{background:color-mix(in srgb,var(--paper) 36%,transparent);color:var(--ink);box-shadow:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background .15s}
+.topic.on{background:color-mix(in srgb,var(--paper) 82%,transparent)}
+@media(hover:hover){.topic:not(.on):hover{background:color-mix(in srgb,var(--paper) 62%,transparent)}}
+.topic.topic[aria-expanded=true]{background:var(--paper)}
