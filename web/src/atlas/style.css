@@ -192,18 +192,19 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .topic{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;background:var(--paper);box-shadow:var(--shade);font-weight:600;white-space:nowrap}
 .topic.on{background:var(--ink);color:var(--paper)}
 .menu.tmenu{inset-inline:0 auto;width:320px}
-.menu.tmenu.t-housing_transportation{width:620px}
 .menu .item[aria-current],.menu .more[aria-expanded=true]{background:var(--ash)}
 .menu .more.has span{font-weight:600}
 .menu h4{padding-top:8px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-items:start}
-.t-food_security{width:340px!important}
-@media(min-width:1121px){
- .menu.tmenu.t-economic_security{overflow:visible}
+.menu .item .tick{width:16px;height:16px;flex:none;margin-inline-end:-4px}.menu .item .tick+span{flex:1;font-weight:600}
+.menutip{position:fixed;z-index:30;max-width:270px;padding:10px 13px;border-radius:10px;background:var(--ink);color:var(--paper);font-size:14px;line-height:1.4;box-shadow:var(--shade);pointer-events:none}
+.menutip p{margin:0}.menutip small{display:block;margin-top:5px;font-size:13px;font-weight:600}
+@media(min-width:800px){
+ .menu.tmenu{overflow:visible;max-height:none}
+ .menu.tmenu::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:8px}
  .part{position:relative}
- .part .sub{position:absolute;left:calc(100% + 10px);top:-6px;width:300px;background:var(--paper);border-radius:14px;box-shadow:var(--shade);padding:6px}
+ .part .sub{position:absolute;left:calc(100% + 10px);top:-6px;width:280px;background:var(--paper);border-radius:14px;box-shadow:var(--shade);padding:6px}
  .part .sub::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:12px}
- .t-housing_transportation{inset-inline:auto!important;left:50%;translate:-50% 0}
+ .part .sub.left{left:auto;right:calc(100% + 10px)}.part .sub.left::before{right:auto;left:100%}
 }
 @media(min-width:800px) and (max-width:1360px){.topic{padding:0 12px;font-size:15px;gap:6px}}
 @media(min-width:800px) and (max-height:860px){.topics{top:66px}.geo{margin-top:6px}}
@@ -213,7 +214,6 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .menu.tmenu{position:fixed;inset:auto 8px 8px 8px!important;width:auto!important;max-height:70dvh;z-index:20;translate:none}
  .part .sub{padding-left:14px}
  .part.open>.more .chev{rotate:90deg}
- .cols{grid-template-columns:1fr}
  .showing-data .topics{display:none}
 }
 @media(max-width:779px){.topicbox{flex:1 1 calc(50% - 4px)}.topic{width:100%;padding:0 10px;font-size:14px;gap:6px;height:42px}.topic span{flex:1;min-width:0;line-height:1.15;white-space:normal}}
@@ -235,10 +235,8 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .bar{gap:8px}.name,.embedded .name{font-size:15px;line-height:1.2;max-width:150px;white-space:normal}.tabs button{padding:0 8px}
  .find,.embedded .find{flex:1;width:auto}.embedded #openFull{display:none}
  .side{width:272px}.big{font-size:60px}.big.long{font-size:48px}.big.longest{font-size:40px}.levels button{padding-inline:4px;font-size:14px}
- .topics{left:calc(var(--gut) + 288px);right:var(--gut);top:70px;gap:6px}.topicbox{position:static}.topic{height:40px;padding:0 12px;font-size:14px;gap:6px}
- .menu.tmenu{inset-inline:0 auto;width:min(320px,100%);max-height:calc(100dvh - 190px);translate:none}
- .menu.tmenu.t-housing_transportation{width:min(560px,100%)}
- .part .sub{padding-left:14px}.part.open>.more .chev{rotate:90deg}
+ .topics{left:calc(var(--gut) + 288px);right:var(--gut);top:70px;gap:6px}.topic{height:40px;padding:0 12px;font-size:14px;gap:6px}
+ .menu.tmenu{width:290px}
  .zoom{top:auto;bottom:196px}
  .dock{left:calc(var(--gut) + 288px);flex-direction:column;align-items:flex-end;gap:8px}
  .isles button{padding:5px 6px 4px;font-size:13px}.isles svg{width:36px;height:24px}

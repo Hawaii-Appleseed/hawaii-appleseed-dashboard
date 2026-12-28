@@ -34,8 +34,8 @@ let high = true; let all = false;
 let marks = []; let dots = [];
 let embedded = false;
 const wide = matchMedia('(min-width:800px)');
-const flyRoom = matchMedia('(min-width:1121px)'); // space for a menu to open sideways
-const compact = () => wide.matches && !flyRoom.matches;
+const roomy = matchMedia('(min-width:1121px)');
+const compact = () => wide.matches && !roomy.matches;
 const margin = () => (compact() ? 16 : Math.max(innerWidth * 0.03, 20)); // same as the style sheet
 
 const M = () => getState().selectedVariable;
@@ -312,62 +312,120 @@ const ICONS = {
   health: '<path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
 };
 const icon = (d, cls = 'ic') => { const n = document.createElement('span'); n.innerHTML = `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return n.firstChild; };
-// Named groups inside a topic. `fly` ones open to the side; the others are
-// headings in the menu, so their measures are one click away.
+// Named groups inside a topic, each opening to the side as before (in place on
+// a phone). The descriptions are the earlier dashboard's.
 const PARTS = {
-  economic_security: { fly: true, parts: [
-    ['Tax Credits', ['ctc_avg_amount', 'ctc_participation_rate', 'federal_eitc_avg_amount', 'eitc_participation_rate', 'state_eitc_avg_amount']],
-    ['Educational Attainment', ['high_school_or_higher_pct', 'college_educated_pct']],
-    ['Race & Ethnicity', ['nhpi_pct', 'asian_pct', 'white_pct', 'black_pct', 'hispanic_pct']]] },
-  food_security: { parts: [['SNAP', ['snap_household_rate', 'snap_benefit_annual_per_household', 'snap_benefits_annual_total']], ['School meals (CEP)', ['cep_percentage', 'cep_display']]] },
-  housing_transportation: { columns: true, parts: [
-    ['Housing', ['median_rent', 'median_home_value', 'renter_rate', 'rent_burden_rate', 'severe_rent_burden_rate', 'vacancy_rate']],
-    ['Transportation', ['travel_time_to_work_minutes', 'public_transportation_pct', 'avg_vehicles_per_household', 'vehicles_per_capita', 'zero_vehicle_household_pct', 'active_transportation_pct', 'work_from_home_pct']]] },
+  economic_security: [
+    ['Tax Credits', 'Refundable tax credits, like the Child Tax Credit and Earned Income Tax Credit, that put money back in working families’ pockets at tax time.', ['ctc_avg_amount', 'ctc_participation_rate', 'federal_eitc_avg_amount', 'eitc_participation_rate', 'state_eitc_avg_amount']],
+    ['Educational Attainment', 'The highest level of school or degree completed by adult residents.', ['high_school_or_higher_pct', 'college_educated_pct']],
+    ['Race & Ethnicity', 'Self-reported race and Hispanic origin from the Census. Race uses alone or in combination, so multi-racial residents are counted in every group they identify with: categories overlap and don’t sum to 100%.', ['nhpi_pct', 'asian_pct', 'white_pct', 'black_pct', 'hispanic_pct']]],
+  food_security: [
+    ['SNAP', 'Supplemental Nutrition Assistance Program: federal food benefits (formerly food stamps) that help low-income households afford groceries.', ['snap_household_rate', 'snap_benefit_annual_per_household', 'snap_benefits_annual_total']],
+    ['CEP', 'Community Eligibility Provision: lets schools in high-poverty areas serve free breakfast and lunch to every student without individual applications.', ['cep_percentage', 'cep_display']]],
+  housing_transportation: [
+    ['Housing', 'Cost, ownership, affordability and availability of housing.', ['median_rent', 'median_home_value', 'renter_rate', 'rent_burden_rate', 'severe_rent_burden_rate', 'vacancy_rate']],
+    ['Transportation', 'How long, and by what means, residents commute to work.', ['travel_time_to_work_minutes', 'public_transportation_pct', 'avg_vehicles_per_household', 'vehicles_per_capita', 'zero_vehicle_household_pct', 'active_transportation_pct', 'work_from_home_pct']]],
 };
 
-let openTopic = null; let openPart = null;
+// A mouse opens the menus by pointing; a finger or the keyboard presses.
+const canHover = matchMedia('(hover:hover) and (pointer:fine)');
+let openTopic = null; let openPart = null; let leaving = 0; let tipWait = 0;
 
-function item(k) {
-  const b = make('button', { type: 'button', className: 'item', onclick: () => { const id = openTopic; showTopic(null); setState({ selectedVariable: k }); $(`topic-${id}`)?.focus(); } },
+function hideTip() { clearTimeout(tipWait); $('menuTip')?.remove(); }
+function showTip(el, text, year, above) {
+  hideTip(); if (!text || !wide.matches) return;
+  tipWait = setTimeout(() => {
+    if (!el.isConnected) return;
+    const t = make('div', { id: 'menuTip', className: 'menutip', role: 'tooltip' }, make('p', { textContent: text }), ...(year ? [make('small', { textContent: `Data year ${year}` })] : []));
+    document.body.append(t);
+    const r = el.getBoundingClientRect(); const w = t.offsetWidth; const h = t.offsetHeight;
+    let left = above ? r.left : r.right + 14; let top = above ? r.top - h - 10 : r.top + (r.height - h) / 2;
+    if (!above && left + w > innerWidth - 8) left = r.left - w - 14;
+    if (above && top < 8) top = r.bottom + 10;
+    t.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`; t.style.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`;
+  }, 220);
+}
+// Mouse and keyboard users get the description; a tap just picks.
+function explain(el, text, year, above) {
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showTip(el, text, year, above); });
+  el.addEventListener('focus', () => { if (el.matches(':focus-visible')) showTip(el, text, year, above); });
+  el.addEventListener('pointerleave', hideTip); el.addEventListener('blur', hideTip);
+  return el;
+}
+
+function item(k, topic) {
+  const b = make('button', { type: 'button', className: 'item', onclick: () => { showTopic(null); setState({ selectedVariable: k }); $(`topic-${topic}`)?.focus(); } },
     make('span', { textContent: D.measureName(k) }), make('b', { textContent: D.isPoints(k) ? '' : D.showState(k) }));
-  if (k === M()) b.setAttribute('aria-current', 'true');
-  return b;
+  if (k === M()) { b.setAttribute('aria-current', 'true'); b.prepend(icon('<path d="M5 12.5 10 17 19 7.5"/>', 'tick')); }
+  return explain(b, D.measureNote(k), D.measureYear(k));
 }
 
 function topicBody(g) {
-  const spec = PARTS[g.id] || { parts: [] };
-  const grouped = new Set(spec.parts.flatMap(([, keys]) => keys));
-  const loose = g.keys.filter((k) => !grouped.has(k)).map(item);
-  const parts = spec.parts.map(([label, keys]) => [label, g.keys.filter((k) => keys.includes(k))]).filter(([, keys]) => keys.length);
-  if (spec.fly) {
-    return [...loose, ...parts.map(([label, keys]) => {
-      const open = openPart === label;
-      const head = make('button', { type: 'button', className: `more${keys.includes(M()) ? ' has' : ''}`, onclick: () => { openPart = open && !flyRoom.matches ? null : label; drawTopics(); $('topics').querySelector(`[data-part="${label}"]`)?.focus(); } }, make('span', { textContent: label }), icon('<path d="m9 6 6 6-6 6"/>', 'chev'));
-      head.dataset.part = label; head.setAttribute('aria-expanded', String(open));
-      head.onpointerenter = (e) => { if (e.pointerType === 'mouse' && flyRoom.matches && openPart !== label) { openPart = label; drawTopics(); } };
-      return make('div', { className: `part${open ? ' open' : ''}` }, head, ...(open ? [make('div', { className: 'sub', role: 'group', ariaLabel: label }, ...keys.map(item))] : []));
-    })];
-  }
-  const sections = parts.map(([label, keys]) => make('div', { role: 'group', ariaLabel: label }, make('h4', { textContent: label }), ...keys.map(item)));
-  return spec.columns ? [make('div', { className: 'cols' }, ...sections), ...loose] : [...sections, ...loose];
+  const parts = (PARTS[g.id] || []).map(([label, note, keys]) => [label, note, g.keys.filter((k) => keys.includes(k))]).filter(([, , keys]) => keys.length);
+  const grouped = new Set(parts.flatMap(([, , keys]) => keys));
+  return [...g.keys.filter((k) => !grouped.has(k)).map((k) => item(k, g.id)), ...parts.map(([label, note, keys]) => {
+    const head = make('button', { type: 'button', className: `more${keys.includes(M()) ? ' has' : ''}`, onclick: (e) => { showPart(openPart === label && !(e.detail && canHover.matches && wide.matches) ? null : label); } }, make('span', { textContent: label }), icon('<path d="m9 6 6 6-6 6"/>', 'chev'));
+    head.setAttribute('aria-expanded', 'false'); explain(head, note, '', true);
+    const part = make('div', { className: 'part' }, head, make('div', { className: 'sub', role: 'group', ariaLabel: label, hidden: true }, ...keys.map((k) => item(k, g.id))));
+    part.dataset.part = label;
+    part.onpointerenter = (e) => { if (e.pointerType === 'mouse' && wide.matches) showPart(label); };
+    return part;
+  })];
 }
 
 function drawTopics() {
-  const k = M();
+  hideTip();
   $('topics').replaceChildren(...D.menuGroups().map((g) => {
-    const alone = g.keys.length === 1; const on = g.keys.includes(k); const open = openTopic === g.id;
-    const b = make('button', { type: 'button', id: `topic-${g.id}`, className: `topic${on ? ' on' : ''}`, onclick: () => { if (alone) { showTopic(null); setState({ selectedVariable: g.keys[0] }); } else showTopic(open ? null : g.id); $(`topic-${g.id}`)?.focus(); } },
-      icon(ICONS[g.id] || ''), make('span', { textContent: g.label }), ...(alone ? [] : [icon('<path d="m6 9 6 6 6-6"/>', 'chev')]));
-    if (alone) { b.title = D.measureName(g.keys[0]); b.setAttribute('aria-pressed', String(on)); } else b.setAttribute('aria-expanded', String(open));
-    const wrap = make('div', { className: 'topicbox' }, b);
-    if (open) wrap.append(make('div', { className: `menu tmenu t-${g.id}` }, ...topicBody(g)));
+    const b = make('button', { type: 'button', id: `topic-${g.id}`, className: `topic${g.keys.includes(M()) ? ' on' : ''}`, onclick: (e) => { showTopic(openTopic === g.id && !(e.detail && canHover.matches && wide.matches) ? null : g.id); b.focus(); } },
+      icon(ICONS[g.id] || ''), make('span', { textContent: g.label }), icon('<path d="m6 9 6 6 6-6"/>', 'chev'));
+    const wrap = make('div', { className: 'topicbox' }, b, make('div', { className: `menu tmenu t-${g.id}`, hidden: true }, ...topicBody(g)));
+    wrap.dataset.topic = g.id;
+    wrap.onpointerenter = (e) => { if (e.pointerType !== 'mouse' || !wide.matches) return; clearTimeout(leaving); if (openTopic !== g.id) showTopic(g.id); };
+    wrap.onpointerleave = (e) => { if (e.pointerType !== 'mouse' || !wide.matches) return; clearTimeout(leaving); leaving = setTimeout(() => showTopic(null), 260); };
     return wrap;
   }));
+  syncMenus();
 }
-function showTopic(id) {
-  openTopic = id; openPart = null;
-  if (id && flyRoom.matches) { const g = D.menuGroups().find((x) => x.id === id); openPart = PARTS[id]?.fly ? PARTS[id].parts.find(([, keys]) => keys.includes(M()) && g)?.[0] || null : null; }
-  drawTopics();
+
+// Show what is open, then nudge it back inside the window.
+function syncMenus() {
+  for (const box of $('topics').children) {
+    const open = box.dataset.topic === openTopic; const menu = box.querySelector('.tmenu');
+    menu.hidden = !open; box.firstChild.setAttribute('aria-expanded', String(open));
+    for (const part of menu.querySelectorAll('.part')) {
+      const on = open && part.dataset.part === openPart; const [head, sub] = part.children;
+      part.classList.toggle('open', on); sub.hidden = !on; head.setAttribute('aria-expanded', String(on));
+    }
+    menu.style.marginLeft = '';
+    if (!open || !wide.matches) continue;
+    const over = menu.getBoundingClientRect().right - (innerWidth - 8); if (over > 0) menu.style.marginLeft = `${-over}px`;
+    const sub = menu.querySelector('.part.open > .sub'); if (!sub) continue;
+    sub.classList.remove('left'); sub.style.marginTop = '';
+    if (sub.getBoundingClientRect().right > innerWidth - 8) sub.classList.add('left');
+    const low = sub.getBoundingClientRect().bottom - (innerHeight - 8); if (low > 0) sub.style.marginTop = `${-low}px`;
+  }
+}
+function showTopic(id) { clearTimeout(leaving); if (id !== openTopic) openPart = null; openTopic = id; hideTip(); syncMenus(); }
+function showPart(label) { if (label === openPart) return; openPart = label; syncMenus(); }
+
+// Arrow keys walk a menu; Right opens a group and Left or Escape backs out.
+function menuKeys(e) {
+  const box = e.target.closest('.topicbox'); if (!box) return;
+  const list = (el) => [...el.children].map((c) => (c.matches('.part') ? c.firstChild : c));
+  const go = (el) => el?.focus(); const menu = box.querySelector('.tmenu');
+  if (e.target.matches('.topic')) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); showTopic(box.dataset.topic); const l = list(menu); go(e.key === 'ArrowDown' ? l[0] : l.at(-1)); }
+    return;
+  }
+  const sub = e.target.closest('.sub'); const l = list(sub || menu); const i = l.indexOf(e.target);
+  if (e.key === 'ArrowDown') go(l[(i + 1) % l.length]);
+  else if (e.key === 'ArrowUp') go(l[(i - 1 + l.length) % l.length]);
+  else if (e.key === 'Home') go(l[0]);
+  else if (e.key === 'End') go(l.at(-1));
+  else if (e.key === 'ArrowRight' && e.target.matches('.more')) { showPart(e.target.parentNode.dataset.part); go(e.target.nextSibling.firstChild); }
+  else if (sub && (e.key === 'ArrowLeft' || e.key === 'Escape')) { e.stopPropagation(); showPart(null); go(sub.previousSibling); }
+  else return;
+  e.preventDefault();
 }
 const openOptions = (on) => { $('optmenu').hidden = !on; $('options').setAttribute('aria-expanded', String(on)); };
 
@@ -421,6 +479,8 @@ function bind() {
   $('rich').onchange = (e) => { if (!e.target.checked && byTown()) setState({ showMillionaires: false, selectedVariable: 'alice_rate' }); else setState({ showMillionaires: e.target.checked }); };
   $('ramps').onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const b = [...$('ramps').children]; const n = b[(b.indexOf(document.activeElement) + d + b.length) % b.length]; n.focus(); n.click(); };
   $('find').oninput = async () => { await search(); if (!wide.matches && !$('found').hidden) $('find').scrollIntoView({ block: 'start' }); };
+  $('topics').onkeydown = menuKeys;
+  $('topics').addEventListener('focusout', (e) => { if (openTopic && e.relatedTarget && !e.relatedTarget.closest('.topicbox')) showTopic(null); });
   $('find').onkeydown = (e) => { if (e.key === 'Enter' && at >= 0) { e.preventDefault(); choose(at); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('found').hidden) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; light(); } };
   $('found').onmousedown = (e) => e.preventDefault();
   $('openFull').hidden = !embedded;
