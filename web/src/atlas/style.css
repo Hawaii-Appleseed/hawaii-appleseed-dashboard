@@ -195,6 +195,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(max-width:799px){.topics::before{padding-left:0}}
 .topicbox{position:relative;pointer-events:auto}
 .topic{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;background:var(--paper);box-shadow:var(--shade);font-weight:600;white-space:nowrap}
+.topic .chev{transition:rotate .15s}.topic[aria-expanded=true] .chev{rotate:180deg}
 .topic.on{background:var(--ink);color:var(--paper)}
 .menu.tmenu{inset-inline:0 auto;width:320px}
 .menu .item[aria-current],.menu .more[aria-expanded=true]{background:var(--ash)}
@@ -224,7 +225,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(max-width:779px){.topicbox{flex:1 1 calc(50% - 4px)}.topic{width:100%;padding:0 10px;font-size:14px;gap:6px;height:42px}.topic span{flex:1;min-width:0;line-height:1.15;white-space:normal}}
 @media(max-width:560px){.topics{margin-top:46px}.big{margin-top:172px}.cap{margin-top:242px}.mapbox{height:546px}}
 @media(min-width:800px){.showing-data .topics{visibility:hidden}}
-@media(min-width:800px) and (max-width:1260px){.topics{gap:6px;right:calc(var(--gut) + 50px)}.topic{padding:0 10px;font-size:14px;gap:5px}.topic .ic{width:17px;height:17px}.topic .chev{display:none}}
+@media(min-width:800px) and (max-width:1260px){.topics{gap:6px;right:calc(var(--gut) + 50px)}.topic{padding:0 10px;font-size:14px;gap:5px}.topic .ic{width:17px;height:17px}.topic .chev{width:13px;height:13px}}
 @media(max-width:799px){.geo{grid-area:5/1;align-self:start;margin:20px var(--gut) 0}.side .geo+.levels{margin-top:48px}.showing-data .geo{display:none}}
 @media(min-width:720px) and (max-width:799px){.topics{grid-column:1/-1}.geo{grid-column:1}}
 @media(min-width:720px) and (max-width:799px){.topics{gap:6px}.topic{padding:0 12px;font-size:14px;gap:6px}}
@@ -278,3 +279,6 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(min-width:800px) and (max-width:1120px){
  .side .fold{left:calc(100% - 2px);width:20px}.panel.tucked{top:var(--below,150px)}
 }
+/* Room for every dropdown arrow without a second row */
+@media(min-width:800px) and (max-width:1120px){.topic{padding:0 10px;gap:5px}}
+@media(min-width:1121px) and (max-width:1190px){.topics{left:calc(var(--gut) + 370px);gap:4px}.topic{padding:0 8px;gap:4px}}
