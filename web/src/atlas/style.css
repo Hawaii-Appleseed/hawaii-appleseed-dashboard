@@ -187,7 +187,8 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .geo{display:flex;align-items:center;gap:7px;margin-top:12px;font-weight:600;font-size:15px}.geo .ic{width:18px;height:18px}
 .side .geo+.levels{margin-top:4px}
 .pick h2{min-height:36px}
-.topics{position:absolute;z-index:6;left:calc(var(--gut) + 384px);right:calc(var(--gut) + 56px);top:76px;display:flex;flex-wrap:wrap;gap:8px;align-items:start;pointer-events:none}
+.topics{position:absolute;z-index:6;left:calc(var(--gut) + 384px);right:calc(var(--gut) + 56px);top:64px;display:flex;flex-wrap:wrap;gap:8px;align-items:start;pointer-events:none}
+.topics::before{content:"Variables";flex:0 0 100%;margin-bottom:-6px;padding-left:2px;font-size:14px;line-height:20px;font-weight:600;color:var(--soft)}
 .topicbox{position:relative;pointer-events:auto}
 .topic{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:22px;background:var(--paper);box-shadow:var(--shade);font-weight:600;white-space:nowrap}
 .topic.on{background:var(--ink);color:var(--paper)}
@@ -207,23 +208,23 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .part .sub.left{left:auto;right:calc(100% + 10px)}.part .sub.left::before{right:auto;left:100%}
 }
 @media(min-width:800px) and (max-width:1360px){.topic{padding:0 12px;font-size:15px;gap:6px}}
-@media(min-width:800px) and (max-height:860px){.topics{top:66px}.geo{margin-top:6px}}
+@media(min-width:800px) and (max-height:860px){.topics{top:58px}.geo{margin-top:6px}}
 @media(max-width:799px){
  .topics{position:relative;inset:auto;grid-area:2/1;align-self:start;margin:52px var(--gut) 0}
- .big{margin-top:112px}.cap{margin-top:194px}.mapbox{height:616px}
+ .big{margin-top:134px}.cap{margin-top:216px}.mapbox{height:638px}
  .menu.tmenu{position:fixed;inset:auto 8px 8px 8px!important;width:auto!important;max-height:70dvh;z-index:20;translate:none}
  .part .sub{padding-left:14px}
  .part.open>.more .chev{rotate:90deg}
  .showing-data .topics{display:none}
 }
 @media(max-width:779px){.topicbox{flex:1 1 calc(50% - 4px)}.topic{width:100%;padding:0 10px;font-size:14px;gap:6px;height:42px}.topic span{flex:1;min-width:0;line-height:1.15;white-space:normal}}
-@media(max-width:560px){.topics{margin-top:46px}.big{margin-top:146px}.cap{margin-top:216px}.mapbox{height:520px}}
+@media(max-width:560px){.topics{margin-top:46px}.big{margin-top:168px}.cap{margin-top:238px}.mapbox{height:542px}}
 @media(min-width:800px){.showing-data .topics{visibility:hidden}}
 @media(min-width:800px) and (max-width:1260px){.topics{gap:6px;right:calc(var(--gut) + 50px)}.topic{padding:0 10px;font-size:14px;gap:5px}.topic .ic{width:17px;height:17px}.topic .chev{display:none}}
 @media(max-width:799px){.geo{grid-area:5/1;align-self:start;margin:20px var(--gut) 0}.side .geo+.levels{margin-top:48px}.showing-data .geo{display:none}}
 @media(min-width:720px) and (max-width:799px){.topics{grid-column:1/-1}.geo{grid-column:1}}
 @media(min-width:720px) and (max-width:799px){.topics{gap:6px}.topic{padding:0 12px;font-size:14px;gap:6px}}
-@media(min-width:561px) and (max-width:779px){.big{margin-top:152px}.cap{margin-top:234px}.mapbox{height:650px}}
+@media(min-width:561px) and (max-width:779px){.big{margin-top:174px}.cap{margin-top:256px}.mapbox{height:672px}}
 
 #found{inset-inline:0 auto;width:max(100%,330px);max-width:calc(100vw - 2*var(--gut))}
 .bar:has(#found:not([hidden])){z-index:7}
@@ -235,7 +236,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .bar{gap:8px}.name,.embedded .name{font-size:15px;line-height:1.2;max-width:150px;white-space:normal}.tabs button{padding:0 8px}
  .find,.embedded .find{flex:1;width:auto}.embedded #openFull{display:none}
  .side{width:272px}.big{font-size:60px}.big.long{font-size:48px}.big.longest{font-size:40px}.levels button{padding-inline:4px;font-size:14px}
- .topics{left:calc(var(--gut) + 288px);right:var(--gut);top:70px;gap:6px}.topic{height:40px;padding:0 12px;font-size:14px;gap:6px}
+ .topics{left:calc(var(--gut) + 288px);right:var(--gut);top:60px;gap:6px}.topic{height:40px;padding:0 12px;font-size:14px;gap:6px}
  .menu.tmenu{width:290px}
  .zoom{top:auto;bottom:196px}
  .dock{left:calc(var(--gut) + 288px);flex-direction:column;align-items:flex-end;gap:8px}
