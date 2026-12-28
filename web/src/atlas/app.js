@@ -124,7 +124,7 @@ function drawAll() { drawControls(); drawSide(); drawStrip(); }
 
 function drawSide() {
   const k = M(); const f = picked; const only = byTown(); $('app').classList.toggle('picked', !!f);
-  drawTopics(); $('mName').textContent = D.measureName(k); $('mDef').textContent = D.measureNote(k); clampDef();
+  drawTopics(); $('mName').textContent = D.measureName(k); $('mName').classList.toggle('long', D.measureName(k).length > 24); $('mDef').textContent = D.measureNote(k); clampDef();
   const total = only ? list().reduce((n, t) => n + t.properties.millionaires, 0) : null;
   const big = only ? (towns ? total.toLocaleString('en-US') : '') : f ? D.showArea(k, f) : D.showState(k);
   $('big').textContent = big; $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
