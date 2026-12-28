@@ -352,3 +352,14 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 }
 /* Ready to drag */
 :is(.side,.panel):has(>.grip:is([data-size=side],[data-size=panel]):is(:hover,:focus-visible,:active))>.fold.fold,.sizing[data-sizing=side] .side>.fold.fold,.sizing[data-sizing=panel] .panel>.fold.fold{background:var(--ink);color:var(--paper)}
+
+/* Where and when, set beside the headline number. */
+.big{display:flex;align-items:flex-end;gap:0 12px}.big .num{flex:none}
+.spot{flex:1 1 0;min-width:0;display:grid;justify-items:start;gap:5px;padding-bottom:.07em;text-wrap:balance}
+.place{max-width:100%;font-size:26px;line-height:1.05;letter-spacing:-.015em;color:#84301f}
+.yr{padding:2px 11px;border-radius:14px;background:var(--ink);color:var(--paper);font:600 14px/20px Poppins,system-ui,sans-serif;letter-spacing:.02em}
+.under .spot{flex:none;width:100%;padding-left:4px}.under{flex-wrap:wrap;row-gap:4px}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:800px){.under .spot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.big+.cap{margin-top:8px}}
+@media(max-width:799px){.big{width:calc(100% - 2*var(--gut));pointer-events:none}.place{font-size:22px}.under .spot{display:none}.under+.cap .said{position:static;width:auto;height:auto;clip-path:none;white-space:normal}}
+@media(min-width:800px) and (max-width:1120px){.place{font-size:21px}.big{column-gap:12px}}

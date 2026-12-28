@@ -72,7 +72,7 @@ function grab(e) {
     const dx = m.clientX - e.clientX, dy = m.clientY - e.clientY; if (!moved && Math.hypot(dx, dy) < 5) return;
     if (!moved) { moved = true; $('app').classList.add('sizing'); $('app').dataset.sizing = what; $('tip').hidden = true; showTopic(null); }
     if (what === 'side') want.side = from.side + dx; if (what === 'panel' || what === 'both') want.panel = from.panel - dx; if (what === 'low' || what === 'both') want.low = from.low - dy;
-    frame ||= requestAnimationFrame(() => { frame = 0; arrange(); drawStrip(); });
+    frame ||= requestAnimationFrame(() => { frame = 0; arrange(); fitSpot(); drawStrip(); });
   };
   const end = () => {
     el.removeEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) el.removeEventListener(t, end); if (!moved) return;
@@ -209,16 +209,29 @@ function drawPanel(f) {
   box.replaceChildren(arrow, head, list, grip('gripPanel', 'panel', 'Width of this panel'), grip('gripLow', 'low', 'Height of this panel'), grip('gripBoth', 'both')); list.scrollTop = top; if (key) list.querySelector(`[data-k="${key}"]`)?.focus({ preventScroll: true });
 }
 
+// Where and when, beside the headline number, as large as the space allows. If
+// the name or the number is too long for that, it goes under the number (on phones, back into the caption).
+function fitSpot() {
+  const box = $('big'); const spot = box.querySelector('.spot'); box.classList.remove('under'); if (!spot) return;
+  const place = spot.firstChild; const num = box.firstChild; if (!num.offsetWidth) return;
+  const over = () => place.scrollWidth > place.clientWidth || spot.scrollWidth > spot.clientWidth || spot.offsetHeight > num.offsetHeight + 8;
+  place.style.fontSize = ''; for (let size = Math.floor(parseFloat(getComputedStyle(place).fontSize)); over() && size >= 17; size--) place.style.fontSize = `${size}px`;
+  if (over()) { place.style.fontSize = ''; box.classList.add('under'); }
+}
+
 function drawSide() {
   const k = M(); const f = picked; const only = byTown(); $('app').classList.toggle('picked', !!f);
   drawTopics(); $('mName').textContent = D.measureName(k); $('mName').classList.toggle('long', D.measureName(k).length > 24); $('mDef').textContent = D.measureNote(k); clampDef();
   const total = only ? list().reduce((n, t) => n + t.properties.millionaires, 0) : null;
   const big = only ? (towns ? total.toLocaleString('en-US') : '') : f ? D.showArea(k, f) : D.showState(k);
-  $('big').textContent = big; $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
+  const plain = only || isSlim(); const spot = make('span', { className: 'spot', ariaHidden: 'true' }, make('span', { className: 'place', textContent: f ? f.name : 'Statewide' }), make('span', { className: 'yr', textContent: D.measureYear(k) }));
+  $('big').replaceChildren(make('span', { className: 'num', textContent: big }), ...(plain ? [] : [spot])); $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
   if (only) $('cap').textContent = towns ? `people on Wealth-X’s list, in ${towns.length} towns` : '';
   else if (f && isSlim()) $('cap').textContent = f.name;
-  else if (f) $('cap').textContent = [f.name, D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') + '.';
-  else $('cap').textContent = `statewide, ${D.measureYear(k)}`;
+  else if (f) $('cap').replaceChildren(make('span', { className: 'said', textContent: `${f.name}. ` }), [D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).map((t) => `${t}. `).join('').trim());
+  else if (plain) $('cap').textContent = `statewide, ${D.measureYear(k)}`;
+  else $('cap').replaceChildren(make('span', { className: 'said', textContent: `statewide, ${D.measureYear(k)}` }));
+  fitSpot();
   const side = hasPanel(); drawPanel(side ? f : null);
   $('lower').replaceChildren(...(only ? townList() : f && !side ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
   // The column scrolls as one. A new variable or level starts it at the top.
