@@ -255,12 +255,24 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .scale{display:none}
 .rank [aria-current]{background:color-mix(in srgb,var(--paper) 62%,transparent)}.rank [aria-current] span{font-weight:600}
 .panel{position:absolute;z-index:4;right:var(--gut);top:var(--below,150px);bottom:18px;width:372px;max-width:calc(100% - 2*var(--gut) - 40px);display:flex;flex-direction:column;border-radius:18px;background:var(--paper);box-shadow:var(--shade)}
-.panel header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 10px 4px 20px}.panel h3{font-size:23px}
+.panel header{flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:10px 8px 16px 20px;border-radius:18px 18px 0 0;background:var(--ink);color:var(--paper)}.panel h3{font-size:26px}
+.panel header>:is(p,a){grid-column:1/-1;margin-right:12px}.panel .where{font-weight:500;line-height:1.35;margin-top:-4px}.panel .rep{font-size:15px;color:#c9d6d2;margin-top:3px}.panel .rep b{font-weight:500}
+.panel header .link{justify-self:start;min-height:40px;margin-top:11px;padding:0 17px;border-radius:20px;background:var(--paper);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}.panel header .link:hover{background:var(--ash)}
+.panel:not(.tucked) .shut:hover{background:#ffffff26}.panel :is(.shut,.link):focus-visible{outline-color:#e5a06c}
 .shut{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:22px}
-.figures{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 20px 26px;border-radius:0 0 18px 18px;mask-image:linear-gradient(#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}.figures .src{padding-top:14px}
-.figures .also :is(th,td){border:0}
+.figures{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 14px 26px;border-radius:0 0 18px 18px;mask-image:linear-gradient(#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}.figures .src{padding-top:14px}
+.figures .also{border-collapse:separate;border-spacing:0}.figures .also :is(th,td){border:0}
+.figures .also thead th{position:sticky;top:0;z-index:1;background:var(--paper);padding-block:11px 2px;font-weight:500}
+/* Each topic is its own card; the variable on the map is the filled row. */
+.figures .also tbody::before{content:"";display:block;height:9px}
+.figures .also tbody :is(th,td){background:#edf1ec}.figures .also tr>:first-child{padding-left:13px}.figures .also tr>:last-child{padding-right:13px}
+.figures .also .cat th{padding:12px 13px 7px;border-radius:14px 14px 0 0;font:800 18px/1.2 Manrope,sans-serif;letter-spacing:-.01em}
+.figures .also tbody tr:last-child td{padding-bottom:11px}.figures .also tbody tr:last-child td:first-child{border-radius:0 0 0 14px}.figures .also tbody tr:last-child td:last-child{border-radius:0 0 14px}
+.figures .also td{font-size:15px;line-height:1.3}.figures .also td:nth-child(2){font:800 17px/1.3 Manrope,sans-serif}
+.figures .also .now td{background:var(--clay);color:var(--paper);padding-block:6px}.figures .also .now td:nth-child(3){color:#ffffffe0;font-weight:500}
+.cat .ic{display:none}.figures .cat .ic{display:inline-block;width:28px;height:28px;padding:5px;margin-right:9px;border-radius:50%;background:var(--ink);color:var(--paper);vertical-align:-8px}
 .panel.tucked{bottom:auto;top:222px;width:auto;flex-direction:row;align-items:center;border-radius:24px}
-.tucked header{padding:2px 4px 2px 2px;gap:4px}.tucked h3{font-size:16px}.tucked .fold{position:static;translate:none;width:42px;height:48px;border-radius:24px;background:none;box-shadow:none;rotate:180deg}
+.panel.tucked header{display:flex;padding:2px 4px 2px 2px;gap:4px;background:none;color:inherit}.panel.tucked h3{font-size:16px}.tucked .fold{position:static;translate:none;width:42px;height:48px;border-radius:24px;background:none;box-shadow:none;rotate:180deg}
 .showing-data .panel{visibility:hidden}
 @media(max-width:799px){.fold,.panel{display:none}}
 @media(min-width:800px){
