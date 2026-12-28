@@ -33,8 +33,10 @@ let picked = null; let hot = null; let view = 'flat'; let isle = 'state';
 let high = true; let all = false;
 let marks = []; let dots = [];
 let embedded = false;
-const wide = matchMedia('(min-width:1121px)');
-const margin = () => Math.max(innerWidth * 0.03, 20); // same as the style sheet
+const wide = matchMedia('(min-width:800px)');
+const flyRoom = matchMedia('(min-width:1121px)'); // space for a menu to open sideways
+const compact = () => wide.matches && !flyRoom.matches;
+const margin = () => (compact() ? 16 : Math.max(innerWidth * 0.03, 20)); // same as the style sheet
 
 const M = () => getState().selectedVariable;
 const level = () => getState().activeLayer;
@@ -228,7 +230,7 @@ function setMarks() {
   marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
   drawMarks(); settle();
 }
-const edge = () => ({ left: wide.matches ? margin() + 366 : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? 108 : 6) });
+const edge = () => ({ left: wide.matches ? margin() + (compact() ? 286 : 366) : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? (compact() ? 190 : 108) : 6) });
 function drawMarks() {
   if (!st || !marks.length) return; const e = edge();
   for (const k of marks) {
@@ -336,9 +338,9 @@ function topicBody(g) {
   if (spec.fly) {
     return [...loose, ...parts.map(([label, keys]) => {
       const open = openPart === label;
-      const head = make('button', { type: 'button', className: `more${keys.includes(M()) ? ' has' : ''}`, onclick: () => { openPart = open && !wide.matches ? null : label; drawTopics(); $('topics').querySelector(`[data-part="${label}"]`)?.focus(); } }, make('span', { textContent: label }), icon('<path d="m9 6 6 6-6 6"/>', 'chev'));
+      const head = make('button', { type: 'button', className: `more${keys.includes(M()) ? ' has' : ''}`, onclick: () => { openPart = open && !flyRoom.matches ? null : label; drawTopics(); $('topics').querySelector(`[data-part="${label}"]`)?.focus(); } }, make('span', { textContent: label }), icon('<path d="m9 6 6 6-6 6"/>', 'chev'));
       head.dataset.part = label; head.setAttribute('aria-expanded', String(open));
-      head.onpointerenter = (e) => { if (e.pointerType === 'mouse' && wide.matches && openPart !== label) { openPart = label; drawTopics(); } };
+      head.onpointerenter = (e) => { if (e.pointerType === 'mouse' && flyRoom.matches && openPart !== label) { openPart = label; drawTopics(); } };
       return make('div', { className: `part${open ? ' open' : ''}` }, head, ...(open ? [make('div', { className: 'sub', role: 'group', ariaLabel: label }, ...keys.map(item))] : []));
     })];
   }
@@ -360,7 +362,7 @@ function drawTopics() {
 }
 function showTopic(id) {
   openTopic = id; openPart = null;
-  if (id && wide.matches) { const g = D.menuGroups().find((x) => x.id === id); openPart = PARTS[id]?.fly ? PARTS[id].parts.find(([, keys]) => keys.includes(M()) && g)?.[0] || null : null; }
+  if (id && flyRoom.matches) { const g = D.menuGroups().find((x) => x.id === id); openPart = PARTS[id]?.fly ? PARTS[id].parts.find(([, keys]) => keys.includes(M()) && g)?.[0] || null : null; }
   drawTopics();
 }
 const openOptions = (on) => { $('optmenu').hidden = !on; $('options').setAttribute('aria-expanded', String(on)); };
@@ -430,7 +432,7 @@ function bind() {
   document.fonts?.ready.then(() => { if (F.length) { drawSide(); setMarks(); } });
 }
 
-const padding = () => (wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
+const padding = () => (compact() ? { left: margin() + 300, right: 56, top: 170, bottom: 200 } : wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
 // ── Data tab ───────────────────────────────────────────────────────────────
 // Brings in Plotly, most of the page's code, so it loads when first opened.
 let analysis = null;

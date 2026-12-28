@@ -128,18 +128,18 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .data .da-label{font-weight:500}.data .da-section-label{font:700 19px Manrope,sans-serif}.data .da-table td:first-child{white-space:normal}
 
 @media(max-width:1360px){.dock{left:calc(var(--gut) + 372px)}.isles svg{width:44px;height:30px}.isles button{padding-inline:7px}.isles .x{display:none}}
-@media(min-width:1121px) and (max-width:1260px){.isles button{padding-inline:4px}.tool{padding:0 14px}.find{width:206px}.find input{padding:0 14px}.tabs{margin-inline-start:4px}}
-@media(min-width:1121px) and (max-width:1260px){.embedded .name{font-size:18px}.embedded .tools,.embedded .bar{gap:7px}.embedded .find{width:196px}}
-@media(min-width:1121px){.picked .def{display:none}}
+@media(min-width:800px) and (max-width:1260px){.isles button{padding-inline:4px}.tool{padding:0 14px}.find{width:206px}.find input{padding:0 14px}.tabs{margin-inline-start:4px}}
+@media(min-width:800px) and (max-width:1260px){.embedded .name{font-size:18px}.embedded .tools,.embedded .bar{gap:7px}.embedded .find{width:196px}}
+@media(min-width:800px){.picked .def{display:none}}
 /* Short windows: keep the ranking in view */
-@media(min-width:1121px) and (max-height:860px){.bar{padding-block:10px}.side{top:62px;bottom:14px}.dock{bottom:14px}.big{font-size:70px;margin-top:6px}.big.long{font-size:58px}.levels{margin-top:8px}.strip{margin:6px 0 2px}.def{line-height:1.38}}
-@media(min-width:1121px) and (max-height:860px){#lower:has(.town-list){overflow:auto;scrollbar-width:thin}#lower:has(.town-list) .rank{overflow:visible;flex:none;mask-image:none;-webkit-mask-image:none}}
+@media(min-width:800px) and (max-height:860px){.bar{padding-block:10px}.side{top:62px;bottom:14px}.dock{bottom:14px}.big{font-size:70px;margin-top:6px}.big.long{font-size:58px}.levels{margin-top:8px}.strip{margin:6px 0 2px}.def{line-height:1.38}}
+@media(min-width:800px) and (max-height:860px){#lower:has(.town-list){overflow:auto;scrollbar-width:thin}#lower:has(.town-list) .rank{overflow:visible;flex:none;mask-image:none;-webkit-mask-image:none}}
 /* The definition gives way first, then the ranking keeps at least a few rows */
-@media(min-width:1121px) and (max-height:700px){.def{display:none}.big{font-size:58px}}
+@media(min-width:800px) and (max-height:700px){.def{display:none}.big{font-size:58px}}
 
 /* Tablet and phone: the number sits on the water above the island, the
    controls follow, then the detail. The page scrolls. */
-@media(max-width:1120px){
+@media(max-width:799px){
  .app{height:auto;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;padding-bottom:28px;overflow:visible}
  .bar,.side{display:contents}
  .mapbox{position:relative;inset:auto;grid-area:2/1;height:560px}
@@ -162,7 +162,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .showing-data :is(.pick,.big,.cap,.side>*,.dock,.mapbox,.tools){display:none}
  .menu{max-height:min(520px,64vh)}
 }
-@media(min-width:720px) and (max-width:1120px){
+@media(min-width:720px) and (max-width:799px){
  .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:36px}.name,.tabs,.mapbox,.dock,.tools,.data,.pick,.big,.cap{grid-column:1/-1}
  .levels,.strip,.key,.def{grid-column:1;margin-inline-end:0}.strip{width:calc(100% - var(--gut))}#lower{grid-area:5/2/12;margin:16px var(--gut) 0 0}
 }
@@ -204,9 +204,9 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .part .sub::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:12px}
  .t-housing_transportation{inset-inline:auto!important;left:50%;translate:-50% 0}
 }
-@media(min-width:1121px) and (max-width:1360px){.topic{padding:0 12px;font-size:15px;gap:6px}}
-@media(min-width:1121px) and (max-height:860px){.topics{top:66px}.geo{margin-top:6px}}
-@media(max-width:1120px){
+@media(min-width:800px) and (max-width:1360px){.topic{padding:0 12px;font-size:15px;gap:6px}}
+@media(min-width:800px) and (max-height:860px){.topics{top:66px}.geo{margin-top:6px}}
+@media(max-width:799px){
  .topics{position:relative;inset:auto;grid-area:2/1;align-self:start;margin:52px var(--gut) 0}
  .big{margin-top:112px}.cap{margin-top:194px}.mapbox{height:616px}
  .menu.tmenu{position:fixed;inset:auto 8px 8px 8px!important;width:auto!important;max-height:70dvh;z-index:20;translate:none}
@@ -217,12 +217,28 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 }
 @media(max-width:779px){.topicbox{flex:1 1 calc(50% - 4px)}.topic{width:100%;padding:0 10px;font-size:14px;gap:6px;height:42px}.topic span{flex:1;min-width:0;line-height:1.15;white-space:normal}}
 @media(max-width:560px){.topics{margin-top:46px}.big{margin-top:146px}.cap{margin-top:216px}.mapbox{height:520px}}
-@media(min-width:1121px){.showing-data .topics{visibility:hidden}}
-@media(min-width:1121px) and (max-width:1260px){.topics{gap:6px;right:calc(var(--gut) + 50px)}.topic{padding:0 10px;font-size:14px;gap:5px}.topic .ic{width:17px;height:17px}.topic .chev{display:none}}
-@media(max-width:1120px){.geo{grid-area:5/1;align-self:start;margin:20px var(--gut) 0}.side .geo+.levels{margin-top:48px}.showing-data .geo{display:none}}
-@media(min-width:720px) and (max-width:1120px){.topics{grid-column:1/-1}.geo{grid-column:1}}
-@media(min-width:720px) and (max-width:1120px){.topics{gap:6px}.topic{padding:0 12px;font-size:14px;gap:6px}}
+@media(min-width:800px){.showing-data .topics{visibility:hidden}}
+@media(min-width:800px) and (max-width:1260px){.topics{gap:6px;right:calc(var(--gut) + 50px)}.topic{padding:0 10px;font-size:14px;gap:5px}.topic .ic{width:17px;height:17px}.topic .chev{display:none}}
+@media(max-width:799px){.geo{grid-area:5/1;align-self:start;margin:20px var(--gut) 0}.side .geo+.levels{margin-top:48px}.showing-data .geo{display:none}}
+@media(min-width:720px) and (max-width:799px){.topics{grid-column:1/-1}.geo{grid-column:1}}
+@media(min-width:720px) and (max-width:799px){.topics{gap:6px}.topic{padding:0 12px;font-size:14px;gap:6px}}
 @media(min-width:561px) and (max-width:779px){.big{margin-top:152px}.cap{margin-top:234px}.mapbox{height:650px}}
 
 #found{inset-inline:0 auto;width:max(100%,330px);max-width:calc(100vw - 2*var(--gut))}
 .bar:has(#found:not([hidden])){z-index:7}
+
+/* Small windows (a side pane, a popped-out preview) keep the side-by-side
+   layout, with a narrower column and controls that wrap. */
+@media(min-width:800px) and (max-width:1120px){
+ :root{--gut:16px}.app{min-height:560px}
+ .bar{gap:8px}.name,.embedded .name{font-size:15px;line-height:1.2;max-width:150px;white-space:normal}.tabs button{padding:0 8px}
+ .find,.embedded .find{flex:1;width:auto}.embedded #openFull{display:none}
+ .side{width:272px}.big{font-size:60px}.big.long{font-size:48px}.big.longest{font-size:40px}.levels button{padding-inline:4px;font-size:14px}
+ .topics{left:calc(var(--gut) + 288px);right:var(--gut);top:70px;gap:6px}.topicbox{position:static}.topic{height:40px;padding:0 12px;font-size:14px;gap:6px}
+ .menu.tmenu{inset-inline:0 auto;width:min(320px,100%);max-height:calc(100dvh - 190px);translate:none}
+ .menu.tmenu.t-housing_transportation{width:min(560px,100%)}
+ .part .sub{padding-left:14px}.part.open>.more .chev{rotate:90deg}
+ .zoom{top:auto;bottom:196px}
+ .dock{left:calc(var(--gut) + 288px);flex-direction:column;align-items:flex-end;gap:8px}
+ .isles button{padding:5px 6px 4px;font-size:13px}.isles svg{width:36px;height:24px}
+}
