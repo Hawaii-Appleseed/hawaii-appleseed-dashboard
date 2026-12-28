@@ -367,3 +367,8 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .big::before{content:"";position:absolute;z-index:-1;inset:-7px -10px -9px -6px;border-radius:16px;background:color-mix(in srgb,var(--paper) 9%,transparent)}
 .slim .big::before{display:none}@media(max-width:799px){.big::before{inset:-2px -10px -1px -6px}}
 @media(min-width:800px){.app:not(.slim) .big{margin-top:16px;margin-bottom:12px}.app:not(.slim) .big+.cap{margin-top:16px}}
+/* The title is only for screen readers and the browser tab; Map and Data lead the bar. */
+.app .name{position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.app .tabs{margin-inline-start:-14px}
+@media(max-width:1120px){.app .tabs{margin-inline-start:-8px}}
+@media(max-width:799px){.app .tabs{justify-self:start;margin-inline-start:calc(var(--gut) - 10px);margin-bottom:8px}}
