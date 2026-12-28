@@ -196,9 +196,9 @@ function rows(items, unit) {
 function ranking() {
   const items = sorted(F); if (!high) items.reverse(); const what = D.LEVELS[level()].many;
   const flip = make('button', { type: 'button', className: 'link', id: 'flip', textContent: high ? 'Show lowest first' : 'Show highest first', onclick: () => { high = !high; drawSide(); $('flip').focus(); } });
-  const out = [make('div', { className: 'lh' }, make('h3', { textContent: `${high ? 'Highest' : 'Lowest'} ${what}` }), flip), rows(items)];
+  const out = [source(), make('div', { className: 'lh' }, make('h3', { textContent: `${high ? 'Highest' : 'Lowest'} ${what}` }), flip), rows(items)];
   if (!wide.matches && !all && items.length > 6) out.push(make('button', { type: 'button', className: 'link', textContent: `Show all ${items.length}`, onclick: () => { all = true; drawSide(); } }));
-  out.push(source()); return out;
+  return out;
 }
 const source = () => make('p', { className: 'src', textContent: `Source: ${D.measureSource(M())}` });
 
