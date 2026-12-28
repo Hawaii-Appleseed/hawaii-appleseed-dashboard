@@ -283,7 +283,7 @@ function drawControls() {
   const s = getState(); const bars = view === 'bars';
   press('[data-isle]', 'isle', isle); press('[data-view]', 'view', view); press('[data-level]', 'level', s.activeLayer);
   document.querySelector('[data-view=bars]').disabled = s.activeLayer === 'state' && !byTown();
-  $('secondBox').hidden = byTown() || s.activeLayer === 'state'; $('secondName').textContent = bars ? 'Bar height' : 'Compare with';
+  $('secondBox').hidden = byTown() || s.activeLayer === 'state'; $('secondName').textContent = bars ? 'Bar height' : 'Compare with another variable';
   const sel = $('second'); if (sel.options.length) { sel.options[0].textContent = bars ? 'same as color' : 'nothing'; sel.value = s.compareVariable || ''; for (const o of sel.options) o.disabled = !!o.value && o.value === s.selectedVariable; }
   $('shaky').checked = s.showReliability; const acs = D.hasMoe(s.selectedVariable); $('shakyHelp').textContent = acs ? 'Hatches areas where the Census estimate is rough' : 'Only for Census estimates'; $('rich').checked = s.showMillionaires || byTown();
   document.querySelectorAll('[data-ramp]').forEach((b) => { const on = b.dataset.ramp === (RAMPS[s.colorScheme] ? s.colorScheme : 'clay'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });

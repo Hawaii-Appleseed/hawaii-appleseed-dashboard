@@ -107,8 +107,8 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .seg{display:flex;padding:3px;border-radius:11px;background:var(--ash)}
 .seg button{flex:1;height:36px;padding:0 14px;border-radius:9px;font:700 15px Manrope,sans-serif;text-align:center}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--paper)}.seg :disabled{opacity:.45;cursor:default}.seg [aria-busy]{opacity:.6;cursor:progress}
-.second{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline-start:8px;font-size:15px;white-space:nowrap}
-.second select{field-sizing:content;height:36px;max-width:190px;border:0;background:transparent;font-size:16px;font-weight:600;text-overflow:ellipsis}
+.second{display:flex;flex-direction:column;padding:4px 8px 0;font-size:14px;color:var(--soft);white-space:nowrap}
+.second select{field-sizing:content;width:100%;height:32px;margin-inline-start:-4px;border:0;background:transparent;color:var(--ink);font-size:16px;font-weight:600;text-overflow:ellipsis}
 .second :is(option,optgroup){color:#1b292f;background:#fff}
 
 .mark{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}
@@ -170,7 +170,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(max-width:560px){
  .name{font-size:16px;letter-spacing:-.01em;min-height:52px}.tabs{margin-top:4px}.tabs button{padding:0 9px;font-size:16px}
  .mapbox{height:430px}.pick h2{font-size:23px;text-align:start}.big{font-size:68px;margin-top:56px}.big.long{font-size:54px}.big.longest{font-size:46px}.cap{margin-top:126px;font-size:15px}
- .isles button{font-size:14px}.isles svg{width:40px;height:28px}.seg button{height:44px;padding:0}.second select{height:44px;max-width:62%}
+ .isles button{font-size:14px}.isles svg{width:40px;height:28px}.seg button{height:44px;padding:0}.second select{height:44px}
  .tools{flex-wrap:wrap}.find{flex:1 0 100%}.tools .tool{justify-content:center;flex:1}.opts{flex:1;display:flex}.menu.optmenu{inset-inline:0 auto;width:min(330px,calc(100vw - 2*var(--gut)))}
  .mark div{padding:5px 10px 6px;font-size:14px}.mark b{font-size:16px}
  .data .modebar{display:none}
