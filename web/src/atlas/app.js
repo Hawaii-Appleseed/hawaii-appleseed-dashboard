@@ -38,55 +38,46 @@ const roomy = matchMedia('(min-width:1121px)');
 const compact = () => wide.matches && !roomy.matches;
 const margin = () => (compact() ? 16 : Math.max(innerWidth * 0.03, 20)); // same as the style sheet
 
-// The two panels: details on the left, and on the right every figure for the
-// area picked. Each can be minimized; a minimized panel stays that way until
-// it is opened again. The right one starts minimized where the map has no room.
-const PANEL = 388;           // the right panel and its gap, same as the style sheet
-let slim = false; let tucked = null; let roamed = false;
+// One panel, the details on the left. It can be minimized. With an area picked,
+// its lower part shows the ranking or, on request, every variable for that area.
+let slim = false; let full = false; let roamed = false;
 const isSlim = () => slim && wide.matches;
-const hasPanel = () => wide.matches && !!picked && picked.level !== 'state' && !byTown();
-const fits = () => $('mapbox').clientWidth - 2 * margin() - (isSlim() ? 0 : compact() ? 288 : 368) - PANEL >= 440;
-const isTucked = () => tucked ?? !fits();
-const pushes = () => hasPanel() && !isTucked() && fits();   // open beside the map, not over it
+const hasPicked = () => wide.matches && !!picked && picked.level !== 'state' && !byTown();
+const isFull = () => full && hasPicked();
 
-// Dragging an edge changes the panels' sizes. `want` is what the visitor set,
-// `grew` what fits now, both as pixels added to the sizes in the style sheet
-// (`low`: how far the right panel's bottom edge is raised). They are kept in
-// this browser. The map always keeps a clear part between the panels.
-const SIZES = { side: 0, panel: 0, low: 0 };
-let want = { ...SIZES }; const grew = { ...SIZES };
-try { const kept = JSON.parse(localStorage.getItem('atlas-sizes')); for (const k in SIZES) if (Number.isFinite(kept?.[k])) want[k] = kept[k]; } catch { /* no storage here */ }
+// Dragging its edge changes the panel's width. `want` is what the visitor set,
+// `grew` what fits now, both as pixels added to the width in the style sheet.
+// It is kept in this browser. The map always keeps a clear part beside it.
+let want = 0; let grew = 0;
+try { const kept = JSON.parse(localStorage.getItem('atlas-sizes')); if (Number.isFinite(kept?.side)) want = kept.side; } catch { /* no storage here */ }
 function fitSizes() {
-  const between = (v, lo, hi) => Math.round(Math.max(lo, Math.min(v, Math.max(lo, hi)))); const box = $('mapbox'); const s = isSlim(); const push = pushes();
-  const whole = box.clientWidth - 2 * margin(); const spare = Math.max(0, whole - (s ? 0 : compact() ? 288 : 368) - (push ? PANEL : 0) - (compact() ? 380 : 320));
-  grew.side = s ? 0 : between(want.side, compact() ? 0 : -52, Math.min(spare, 320)); grew.panel = between(want.panel, -24, Math.min(360, push ? spare - grew.side : whole - (s ? 0 : (compact() ? 288 : 368) + grew.side) - 40 - 372));
-  const top = $('topics').offsetTop + $('topics').offsetHeight + 12; grew.low = between(want.low, 0, box.clientHeight - top - 18 - 260);
-  const app = $('app'); app.style.setProperty('--side-more', `${grew.side}px`); app.style.setProperty('--panel-more', `${grew.panel}px`); app.style.setProperty('--panel-low', `${grew.low}px`);
-  app.classList.toggle('thin', !compact() && grew.side < -8);
+  const whole = $('mapbox').clientWidth - 2 * margin(); const spare = Math.max(0, whole - (compact() ? 288 + 380 : 368 + 320));
+  grew = isSlim() ? 0 : Math.round(Math.max(compact() ? 0 : -52, Math.min(want, spare, 320)));
+  $('app').style.setProperty('--side-more', `${grew}px`); $('app').classList.toggle('thin', !compact() && grew < -8);
 }
-const resized = () => { drawAll(); reframe(); setMarks(); try { localStorage.setItem('atlas-sizes', JSON.stringify(want)); } catch { /* no storage here */ } };
+const resized = () => { drawAll(); reframe(); setMarks(); try { localStorage.setItem('atlas-sizes', JSON.stringify({ side: want })); } catch { /* no storage here */ } };
 function grab(e) {
-  const el = e.target.closest?.('[data-size]'); if (!el || e.button || !wide.matches || (el.id === 'fold' && isSlim()) || (el.id === 'tuck' && isTucked())) return;
-  const what = el.dataset.size; const from = { ...grew }; let moved = false; let frame = 0;
+  const el = e.target.closest?.('[data-size]'); if (!el || e.button || !wide.matches || isSlim()) return;
+  const from = grew; let moved = false; let frame = 0;
   const move = (m) => {
     const dx = m.clientX - e.clientX, dy = m.clientY - e.clientY; if (!moved && Math.hypot(dx, dy) < 5) return;
-    if (!moved) { moved = true; $('app').classList.add('sizing'); $('app').dataset.sizing = what; $('tip').hidden = true; showTopic(null); }
-    if (what === 'side') want.side = from.side + dx; if (what === 'panel' || what === 'both') want.panel = from.panel - dx; if (what === 'low' || what === 'both') want.low = from.low - dy;
+    if (!moved) { moved = true; $('app').classList.add('sizing'); $('tip').hidden = true; showTopic(null); }
+    want = from + dx;
     frame ||= requestAnimationFrame(() => { frame = 0; arrange(); fitSpot(); drawStrip(); });
   };
   const end = () => {
     el.removeEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) el.removeEventListener(t, end); if (!moved) return;
-    cancelAnimationFrame(frame); arrange(); for (const k of what === 'both' ? ['panel', 'low'] : [what]) want[k] = grew[k];
-    $('app').classList.remove('sizing'); delete $('app').dataset.sizing;
+    cancelAnimationFrame(frame); arrange(); want = grew;
+    $('app').classList.remove('sizing');
     // Letting go of the arrow after a drag is not a click on it.
     const stop = (c) => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => { removeEventListener('click', stop, { capture: true }); resized(); });
   };
   el.setPointerCapture(e.pointerId); el.addEventListener('pointermove', move); el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 function nudge(e) {
-  const el = e.target; const what = el.matches?.('.grip') && el.dataset.size; if (!what) return;
-  const step = { side: { ArrowRight: 24, ArrowLeft: -24 }, panel: { ArrowLeft: 24, ArrowRight: -24 }, low: { ArrowUp: 24, ArrowDown: -24 } }[what]?.[e.key]; if (!step && e.key !== 'Home') return;
-  e.preventDefault(); want[what] = step ? grew[what] + step : 0; resized(); want[what] = grew[what]; $(el.id)?.focus({ preventScroll: true });
+  if (!e.target.matches?.('.grip')) return;
+  const step = { ArrowRight: 24, ArrowLeft: -24 }[e.key]; if (!step && e.key !== 'Home') return;
+  e.preventDefault(); want = step ? grew + step : 0; resized(); want = grew;
 }
 
 const M = () => getState().selectedVariable;
@@ -152,11 +143,11 @@ async function syncMap() {
 }
 
 function pick(f, fromMap) {
-  const was = pushes(); const at = isle; picked = f || null; $('tip').hidden = true;
+  picked = f || null; $('tip').hidden = true;
   arrange(); if (f && f.level !== 'state' && f.isle !== isle && isle !== 'state') go(view, f.isle);
   else if (f && isle === 'state' && (f.level === 'house' || f.level === 'senate')) go(view, f.isle);
   if (!fromMap && st && st.S.picked !== picked) st.pick(picked);
-  drawAll(); if (fromMap && f) $('col').scrollTop = 0; if (at === isle && was !== pushes()) reframe(); setMarks();
+  drawAll(); if (fromMap && f) $('col').scrollTop = 0; setMarks();
 }
 // The clear part of the map changed: fit the island to it again, unless the
 // visitor has moved the map, then only slide a covered area into view.
@@ -166,7 +157,7 @@ function reframe() {
   if (by) st.map.panBy([by, 0], { duration: 500 });
 }
 function fold(on) { slim = on; drawAll(); reframe(); setMarks(); $('fold').focus({ preventScroll: true }); }
-function tuck(on) { tucked = on; drawAll(); reframe(); setMarks(); $('tuck')?.focus({ preventScroll: true }); }
+function showFull(on) { full = on; drawAll(); $('col').scrollTop = 0; $(on ? 'back' : 'allvars')?.focus({ preventScroll: true }); }
 
 async function go(v, i, ms) {
   if (v === 'terrain' && view !== 'terrain') {
@@ -182,14 +173,13 @@ function say(text) { const w = $('wait'); w.textContent = text; w.hidden = false
 
 function drawAll() { drawControls(); arrange(); drawSide(); drawStrip(); drawScale(); }
 
-// Sets out the two panels and moves the map's own controls clear of them.
+// Sets out the panel and moves the map's own controls clear of it.
 function arrange() {
-  const app = $('app'); const s = isSlim(); const push = pushes(); app.classList.toggle('slim', s); app.classList.toggle('paned', push);
+  const app = $('app'); const s = isSlim(); app.classList.toggle('slim', s); app.classList.toggle('full', isFull());
   const b = $('fold'); b.setAttribute('aria-expanded', String(!s)); b.title = s ? 'Show details' : 'Minimize, or drag to resize'; b.setAttribute('aria-label', s ? 'Show the details' : 'Minimize the details');
   app.classList.remove('tight'); if (!wide.matches) return;
   fitSizes();
-  const t = $('topics'); app.style.setProperty('--below', `${t.offsetTop + t.offsetHeight + 12}px`);
-  const room = $('mapbox').clientWidth - 2 * margin() - (s ? 0 : 400 + grew.side) - (push ? PANEL + grew.panel : 0);
+  const room = $('mapbox').clientWidth - 2 * margin() - (s ? 0 : 400 + grew);
   app.classList.toggle('tight', compact() || $('isles').scrollWidth + $('viewCard').offsetWidth + 22 > room);
 }
 // The color key while the details are minimized.
@@ -197,16 +187,17 @@ function drawScale() {
   const k = M(); const v = byTown() ? [] : F.map((f) => D.value(f, k)).filter((x) => x != null); $('scale').hidden = v.length < 2; if (v.length < 2) return;
   $('scale').replaceChildren(D.show(k, Math.min(...v)), make('span', {}, ...now.colors.map((c) => { const i = make('i'); i.style.background = c; return i; })), D.show(k, Math.max(...v)));
 }
-function drawPanel(f) {
-  const box = $('panel'); const old = box.querySelector('.figures'); const top = box.dataset.id === String(f?.id) ? old?.scrollTop || 0 : 0; const key = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  box.hidden = !f; if (!f) { box.replaceChildren(); return; }
-  const small = isTucked(); box.classList.toggle('tucked', small); box.dataset.id = f.id;
-  const arrow = make('button', { type: 'button', className: 'fold', id: 'tuck', title: small ? 'Show every figure' : 'Minimize, or drag to resize', ariaLabel: small ? `Show every figure for ${f.title}` : 'Minimize this panel', ariaExpanded: String(!small), onclick: () => tuck(!small) }); arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-  const shut = make('button', { type: 'button', className: 'shut', id: 'shut', title: 'Close', ariaLabel: `Close ${f.title} and go back to the state`, onclick: () => { pick(null); $('mapbox').querySelector('canvas')?.focus({ preventScroll: true }); } }); shut.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const head = make('header', {}, make('h3', { textContent: f.title }), shut, ...(small ? [] : [...(f.name !== f.title ? [make('p', { className: 'where', textContent: f.name })] : []), ...about(f)])); if (small) { box.replaceChildren(arrow, head); return; }
-  const list = make('div', { className: 'figures' }, figures(f), ...(f.places ? [covers(f)] : []));
-  arrow.dataset.size = 'panel'; const grip = (id, what, label) => { const g = make('div', { className: `grip g-${what}`, id, title: 'Drag to resize. Double-click to reset.' }); g.dataset.size = what; if (label) { g.tabIndex = 0; g.setAttribute('role', 'separator'); g.setAttribute('aria-orientation', what === 'low' ? 'horizontal' : 'vertical'); g.setAttribute('aria-label', label); } return g; };
-  box.replaceChildren(arrow, head, list, grip('gripPanel', 'panel', 'Width of this panel'), grip('gripLow', 'low', 'Height of this panel'), grip('gripBoth', 'both')); list.scrollTop = top; if (key) list.querySelector(`[data-k="${key}"]`)?.focus({ preventScroll: true });
+// With an area picked: the way to all its variables, and back to the state.
+function drawGo(f) {
+  const box = $('go'); box.hidden = !f || isFull(); if (box.hidden) { box.replaceChildren(); return; }
+  const open = make('button', { type: 'button', className: 'allvars', id: 'allvars', onclick: () => showFull(true) }, make('span', { textContent: `All variables for ${f.title}` }), icon('<path d="M9 5l7 7-7 7"/>'));
+  const shut = make('button', { type: 'button', className: 'shut', id: 'shut', title: 'Back to statewide', ariaLabel: `Close ${f.title} and go back to the state`, onclick: () => { pick(null); $('mapbox').querySelector('canvas')?.focus({ preventScroll: true }); } }, icon('<path d="M6 6l12 12M18 6L6 18"/>'));
+  box.replaceChildren(open, shut);
+}
+// Every variable for the picked area, in place of the chart and the ranking.
+function fullList(f) {
+  const back = make('button', { type: 'button', className: 'back', id: 'back', onclick: () => showFull(false) }, icon('<path d="M15 5l-7 7 7 7"/>'), 'Back to the ranking');
+  return [back, make('div', { className: 'who' }, make('h3', { textContent: f.title }), ...about(f, 'Fact sheet')), make('div', { className: 'figures' }, figures(f), ...(f.places ? [covers(f)] : []))];
 }
 
 // Where and when, beside the headline number, a little smaller if it has to be. If
@@ -228,14 +219,16 @@ function drawSide() {
   $('big').replaceChildren(make('span', { className: 'num', textContent: big }), ...(plain ? [] : [spot])); $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
   if (only) $('cap').textContent = towns ? `people on Wealth-X’s list, in ${towns.length} towns` : '';
   else if (f && isSlim()) $('cap').textContent = f.name;
-  else if (f) $('cap').replaceChildren(make('span', { className: 'said', textContent: `${f.name}. ` }), [D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).map((t) => `${t}. `).join('').trim());
+  else if (f) $('cap').replaceChildren(make('span', { className: 'said', textContent: `${f.name}, ${D.measureYear(k)}` }), make('span', { className: 'heard', textContent: [' ', D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') }));
   else if (plain) $('cap').textContent = `statewide, ${D.measureYear(k)}`;
   else $('cap').replaceChildren(make('span', { className: 'said', textContent: `statewide, ${D.measureYear(k)}` }));
   fitSpot();
-  const side = hasPanel(); drawPanel(side ? f : null);
-  $('lower').replaceChildren(...(only ? townList() : f && !side ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
+  if (!f) full = false; const beside = hasPicked(); drawGo(beside ? f : null);
+  const held = $('lower').contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  $('lower').replaceChildren(...(only ? townList() : isFull() ? fullList(f) : f && !beside ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
   // The column scrolls as one. A new variable or level starts it at the top.
-  const showing = `${k} ${level()}`; if (showing !== drawSide.showing) { drawSide.showing = showing; $('col').scrollTop = 0; }
+  const showing = `${k} ${level()}`; if (showing !== drawSide.showing) { drawSide.showing = showing; if (!isFull()) $('col').scrollTop = 0; }
+  if (held) $('lower').querySelector(`[data-k="${held}"]`)?.focus({ preventScroll: true });
 }
 function clampDef() { const box = $('mDef'); box.classList.remove('open'); $('more').textContent = 'Read more'; $('more').hidden = box.scrollHeight <= box.clientHeight + 2; }
 
@@ -264,13 +257,13 @@ function figures(f) {
     const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k); if (name.dataset) name.dataset.k = k;
     const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: D.showState(k) })); return tr;
   })));
-  return table(own ? ['Measure', 'State'] : ['Measure', f.level === 'county' ? 'County' : 'District', 'State'], groups);
+  return table(own ? ['Variable', 'State'] : ['Variable', f.level === 'county' ? 'County' : 'District', 'State'], groups);
 }
 const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` });
-function about(f) {
+function about(f, link = 'View or print the fact sheet') {
   const kids = []; const url = `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
   if (f.rep) kids.push(make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`));
-  kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: 'View or print the fact sheet' })); return kids;
+  kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: link })); return kids;
 }
 function card(f) {
   const kids = f.level === 'state' ? [make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' }))]
@@ -344,7 +337,7 @@ function setMarks() {
   marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
   drawMarks(); settle();
 }
-const edge = () => ({ left: isSlim() ? margin() : wide.matches ? margin() + (compact() ? 304 : 392) + grew.side : 8, right: $('mapbox').clientWidth - (pushes() ? margin() + PANEL + grew.panel : 10), top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? (compact() ? 190 : $('app').classList.contains('tight') ? 200 : 108) : 6) });
+const edge = () => ({ left: isSlim() ? margin() : wide.matches ? margin() + (compact() ? 304 : 392) + grew : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? (compact() ? 190 : $('app').classList.contains('tight') ? 200 : 108) : 6) });
 function drawMarks() {
   if (!st || !marks.length) return; const e = edge();
   for (const k of marks) {
@@ -359,7 +352,7 @@ const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 function settle() {
   if (!st || st.map.isMoving() || !marks.length) return; const e = edge(); const land = st.outline(), poles = st.poles(); const frame = $('mapbox').getBoundingClientRect();
   const block = (el) => { const t = el.getBoundingClientRect(); return { l: t.left - frame.left, r: t.right - frame.left, t: t.top - frame.top, b: t.bottom - frame.top }; };
-  const used = [block($('zoom'))]; if (wide.matches) { used.push(block($('viewCard')), block($('topics'))); if (isSlim()) used.push(block($('side'))); if (hasPanel()) used.push(block($('panel'))); } else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
+  const used = [block($('zoom'))]; if (wide.matches) { used.push(block($('viewCard')), block($('topics'))); if (isSlim()) used.push(block($('side'))); } else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
   // The first label placed limits the next, so try both orders.
   const place = (order) => { const taken = [...used]; const spots = new Map(); let sum = 0; for (const k of order) {
     const p = st.anchor(k.f); let best = null;
@@ -501,7 +494,7 @@ function drawTopics() {
     // A menu opens once the pointer rests on its button, not when it passes over on the way to the panel.
     wrap.onpointerenter = (e) => { if (e.pointerType !== 'mouse' || !wide.matches || e.buttons) return; clearTimeout(leaving); clearTimeout(arriving); if (openTopic !== g.id) arriving = setTimeout(() => showTopic(g.id), openTopic ? 90 : 160); };
     b.onpointermove = (e) => { if (e.pointerType !== 'mouse' || !wide.matches || e.buttons || openTopic || !arriving) return; clearTimeout(arriving); arriving = setTimeout(() => showTopic(g.id), 110); };
-    wrap.onpointerleave = (e) => { if (e.pointerType !== 'mouse' || !wide.matches) return; clearTimeout(arriving); arriving = 0; clearTimeout(leaving); leaving = setTimeout(() => showTopic(null), e.relatedTarget?.closest?.('.panel,.side,.bar,.dock,.zoom') ? 40 : 260); };
+    wrap.onpointerleave = (e) => { if (e.pointerType !== 'mouse' || !wide.matches) return; clearTimeout(arriving); arriving = 0; clearTimeout(leaving); leaving = setTimeout(() => showTopic(null), e.relatedTarget?.closest?.('.side,.bar,.dock,.zoom') ? 40 : 260); };
     return wrap;
   }));
   syncMenus();
@@ -519,15 +512,10 @@ function syncMenus() {
     menu.style.marginLeft = '';
     if (!open || !wide.matches) continue;
     const over = menu.getBoundingClientRect().right - (innerWidth - 8); if (over > 0) menu.style.marginLeft = `${-over}px`;
-    // Hang the menu from the button's right end if that uncovers the panel.
-    const shown = !$('panel').hidden && !isTucked() ? $('panel').getBoundingClientRect().left : 1e9; const btn = box.firstChild.getBoundingClientRect(); const m0 = menu.getBoundingClientRect();
-    if (m0.right > shown && btn.width < m0.width) menu.style.marginLeft = `${btn.width - m0.width}px`;
     const sub = menu.querySelector('.part.open > .sub'); if (!sub) continue;
     sub.classList.remove('left'); sub.style.marginTop = '';
-    // Open away from the panel on the right when there is room on the other side.
-    const right = sub.getBoundingClientRect().right; const m = menu.getBoundingClientRect();
-    const clash = right > shown && m.left - 290 >= (isSlim() ? 8 : $('side').getBoundingClientRect().right - 20);
-    if (right > innerWidth - 8 || clash) sub.classList.add('left');
+    const right = sub.getBoundingClientRect().right;
+    if (right > innerWidth - 8) sub.classList.add('left');
     const low = sub.getBoundingClientRect().bottom - (innerHeight - 8); if (low > 0) sub.style.marginTop = `${-low}px`;
   }
 }
@@ -601,7 +589,9 @@ function bind() {
   $('strip').onclick = (e) => { const f = nearest(e); if (f) pick(f); };
   $('fold').onclick = (e) => { e.stopPropagation(); fold(!slim); };
   $('fold').dataset.size = 'side'; $('app').addEventListener('pointerdown', grab); $('app').addEventListener('keydown', nudge);
-  $('app').addEventListener('dblclick', (e) => { const g = e.target.closest('.grip'); if (!g) return; const w = g.dataset.size; for (const k of w === 'both' ? ['panel', 'low'] : [w]) want[k] = 0; resized(); });
+  $('gripSide').ondblclick = () => { want = 0; resized(); };
+  // The way back to the ranking gets a background once the list slides under it.
+  $('col').onscroll = () => { const b = $('lower').querySelector('.back'); $('col').classList.toggle('moved', !!b && b.getBoundingClientRect().top - $('col').getBoundingClientRect().top < 1 && $('col').scrollTop > 0); };
   $('side').onclick = () => { if (isSlim()) fold(false); };
   $('more').onclick = () => { const on = $('mDef').classList.toggle('open'); $('more').textContent = on ? 'Read less' : 'Read more'; };
   $('options').onclick = () => openOptions($('optmenu').hidden);
@@ -618,7 +608,7 @@ function bind() {
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input,textarea,select') && $('tab-data').hidden) { e.preventDefault(); $('find').focus(); return; }
     if (e.key !== 'Escape') return;
-    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (picked) pick(null);
+    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (isFull()) showFull(false); else if (picked) pick(null);
   });
   wide.addEventListener('change', () => { st?.setCooperative(embedded || !wide.matches); });
   let size = ''; let wait = 0;
@@ -629,9 +619,9 @@ function bind() {
 function padding() {
   const p = frame(); if (!wide.matches) return p;
   if (isSlim()) { p.left = margin() + 30; if (isle === 'state') p.top = Math.max(p.top, 222); }
-  if (pushes()) p.right = margin() + PANEL + grew.panel + 40; if (!compact() && $('app').classList.contains('tight')) p.bottom = 204; return p;
+  if (!compact() && $('app').classList.contains('tight')) p.bottom = 204; return p;
 }
-const frame = () => (compact() ? { left: margin() + 300 + grew.side, right: 56, top: 170, bottom: 200 } : wide.matches ? { left: margin() + 396 + grew.side, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
+const frame = () => (compact() ? { left: margin() + 300 + grew, right: 56, top: 170, bottom: 200 } : wide.matches ? { left: margin() + 396 + grew, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
 // ── Data tab ───────────────────────────────────────────────────────────────
 // Brings in Plotly, most of the page's code, so it loads when first opened.
 let analysis = null;

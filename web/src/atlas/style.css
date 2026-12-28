@@ -252,34 +252,12 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 
 /* ── Panels that can be minimized ────────────────────────────────────────── */
 .fold{position:absolute;top:50%;translate:0 -50%;width:26px;height:64px;display:grid;place-items:center;border-radius:13px;background:var(--paper);box-shadow:var(--shade)}
-.fold svg,.shut svg{width:18px;height:18px}.side .fold{left:calc(100% + 6px)}.panel .fold{right:calc(100% + 6px)}
+.fold svg,.shut svg{width:18px;height:18px}.side .fold{left:calc(100% + 6px)}
 .fold:hover,.shut:hover{background:var(--ash)}
 .scale{display:none}
 .rank [aria-current]{background:color-mix(in srgb,var(--paper) 62%,transparent)}.rank [aria-current] span{font-weight:600}
-.panel{position:absolute;z-index:4;right:var(--gut);top:var(--below,150px);bottom:calc(18px + var(--panel-low,0px));width:calc(372px + var(--panel-more,0px));max-width:calc(100% - 2*var(--gut) - 40px);display:flex;flex-direction:column;border-radius:18px;background:var(--paper);box-shadow:var(--shade)}
-.panel header{flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:10px 8px 16px 20px;border-radius:18px 18px 0 0;background:var(--ink);color:var(--paper)}.panel h3{font-size:26px}
-.panel header>:is(p,a){grid-column:1/-1;margin-right:12px}.panel .where{font-weight:500;line-height:1.35;margin-top:-4px}.panel .rep{font-size:15px;color:#c9d6d2;margin-top:3px}.panel .rep b{font-weight:500}
-.panel header .link{justify-self:start;min-height:40px;margin-top:11px;padding:0 17px;border-radius:20px;background:var(--paper);color:var(--ink);font-weight:600;font-size:15px;text-decoration:none}.panel header .link:hover{background:var(--ash)}
-.panel:not(.tucked) .shut:hover{background:#ffffff26}.panel :is(.shut,.link):focus-visible{outline-color:#e5a06c}
-.shut{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:22px}
-.figures{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 14px 26px;border-radius:0 0 18px 18px;mask-image:linear-gradient(#000 calc(100% - 26px),transparent);-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}.figures .src{padding-top:14px}
-.figures .also{border-collapse:separate;border-spacing:0}.figures .also :is(th,td){border:0}
-.figures .also thead th{position:sticky;top:0;z-index:1;background:var(--paper);padding-block:11px 2px;font-weight:500}
-/* Each topic is its own card; the variable on the map is the filled row. */
-.figures .also tbody::before{content:"";display:block;height:9px}
-.figures .also tbody :is(th,td){background:#edf1ec}.figures .also tr>:first-child{padding-left:13px}.figures .also tr>:last-child{padding-right:13px}
-.figures .also .cat th{padding:12px 13px 7px;border-radius:14px 14px 0 0;font:800 18px/1.2 Manrope,sans-serif;letter-spacing:-.01em}
-.figures .also tbody tr:last-child td{padding-bottom:11px}.figures .also tbody tr:last-child td:first-child{border-radius:0 0 0 14px}.figures .also tbody tr:last-child td:last-child{border-radius:0 0 14px}
-.figures .also td{font-size:15px;line-height:1.3}.figures .also td:nth-child(2){font:800 17px/1.3 Manrope,sans-serif}
-.figures .also .now td{background:var(--clay);color:var(--paper);padding-block:6px}.figures .also .now td:nth-child(3){color:#ffffffe0;font-weight:500}
-.cat .ic{display:none}.figures .cat .ic{display:inline-block;width:28px;height:28px;padding:5px;margin-right:9px;border-radius:50%;background:var(--ink);color:var(--paper);vertical-align:-8px}
-.panel.tucked{bottom:auto;top:186px;width:auto;flex-direction:row;align-items:center;border-radius:24px}
-.panel.tucked header{display:flex;padding:2px 4px 2px 2px;gap:4px;background:none;color:inherit}.panel.tucked h3{font-size:16px}.tucked .fold{position:static;translate:none;width:42px;height:48px;border-radius:24px;background:none;box-shadow:none;rotate:180deg}
-.showing-data .panel{visibility:hidden}
-@media(max-width:799px){.fold,.panel{display:none}}
+@media(max-width:799px){.fold{display:none}}
 @media(min-width:800px){
- .paned .zoom{right:calc(var(--gut) + 388px + var(--panel-more,0px));top:var(--below,150px);bottom:auto}
- .paned .veil::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,var(--sea) var(--gut),transparent calc(var(--gut) + 90px))}.paned .dock{right:calc(var(--gut) + 388px + var(--panel-more,0px))}
  .slim .veil{background:linear-gradient(0deg,var(--sea) 0,transparent 170px),linear-gradient(180deg,var(--sea) 0,transparent 100px)}
  .slim .dock{left:var(--gut)}
  .slim .side{bottom:auto;width:max-content;min-width:200px;max-width:264px;padding:12px 52px 14px 18px;border-radius:18px;background:var(--paper);box-shadow:var(--shade);cursor:pointer}
@@ -290,7 +268,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .slim .scale{display:flex;align-items:center;gap:7px;margin-top:6px;margin-right:-36px;font-size:14px;font-weight:500;white-space:nowrap}.scale span{flex:1;display:flex;min-width:72px}.scale i{flex:1;height:9px}
 }
 @media(min-width:800px) and (max-width:1120px){
- .side .fold{left:calc(100% + 3px);width:20px}.panel.tucked{top:var(--below,150px)}
+ .side .fold{left:calc(100% + 3px);width:20px}
 }
 /* Room for every dropdown arrow without a second row */
 @media(min-width:800px) and (max-width:1120px){.topic{padding:0 10px;gap:5px}}
@@ -319,39 +297,32 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .slim .col{overflow:visible;margin:0;padding:0;mask-image:none;-webkit-mask-image:none}
 }
 
-@media(pointer:coarse) and (min-width:1121px){.panel.tucked{top:212px}}
 
-/* Drag an edge or a corner to resize a panel. Over a side edge the
-   arrow tab turns dark (a line there reads as a second scrollbar); the bottom
-   edge shows a short bar and the corner a small curve. */
+/* Drag the edge to resize. Over it the arrow tab turns dark (a line there reads
+   as a second scrollbar). */
 .grip{position:absolute;touch-action:none;z-index:2;cursor:col-resize}
 .grip::after{content:"";position:absolute;border-radius:3px;background:var(--ink);opacity:0;transition:opacity .15s}
 .grip:is(:hover,:focus-visible)::after,.sizing .grip:active::after{opacity:.3}.grip:focus-visible{outline:none}
-.side .grip{left:calc(100% + 13px);top:0;bottom:18px;width:12px}.side .grip::after,.panel .g-panel::after{display:none}
-.panel .g-panel{inset:18px auto 18px -15px;width:15px}
-.g-low{left:20px;right:18px;top:100%;height:14px;cursor:row-resize}.g-low::after{inset:5px auto 5px 50%;width:64px;margin-left:-32px}
-.g-both{left:-13px;bottom:-13px;width:34px;height:34px;cursor:nesw-resize}
-.g-both::after{inset:auto auto 5px 5px;width:20px;height:20px;border:solid var(--ink);border-width:0 0 3px 3px;border-radius:0 0 0 20px;background:none;opacity:.35}.g-both:hover::after,.sizing .g-both:active::after{opacity:.75}
+.side .grip{left:calc(100% + 13px);top:0;bottom:18px;width:12px}.side .grip::after{display:none}
 .sizing{user-select:none;-webkit-user-select:none;cursor:col-resize}.sizing :is(.fold,.mapbox,canvas){cursor:inherit!important}
-.sizing[data-sizing=low]{cursor:row-resize}.sizing[data-sizing=both]{cursor:nesw-resize}
 .sizing :is(.topics,.dock,.mark){pointer-events:none}
-.slim .side .grip,.tucked .grip{display:none}
+.slim .side .grip{display:none}
 @media(max-width:799px){.grip{display:none}}
 @media(min-width:800px){.thin .levels button{padding-inline:4px;font-size:14px}}
 /* The arrow tabs: a slim, see-through sliver that fills in under the pointer.
    What can be clicked is wider than what shows. */
 @media(min-width:800px){
- .side .fold,.panel .fold{width:13px;height:46px;z-index:3;border-radius:7px;background:color-mix(in srgb,var(--paper) 62%,transparent);box-shadow:none;transition:background .15s}
- .side .fold{left:calc(100% + 15px)}.panel .fold{right:calc(100% + 4px)}
+ .side .fold{width:13px;height:46px;z-index:3;border-radius:7px;background:color-mix(in srgb,var(--paper) 62%,transparent);box-shadow:none;transition:background .15s}
+ .side .fold{left:calc(100% + 15px)}
  .fold svg{width:12px;height:12px}
- .side .fold::before,.panel .fold::before{content:"";position:absolute;inset:-8px -8px -8px -1px}.panel .fold::before{inset:-8px -4px -8px -9px}
- .side .fold:hover,.panel .fold:hover{background:var(--paper)}
- .slim .side .fold{left:auto;width:44px;height:44px;border-radius:22px;background:none}.panel.tucked .fold{width:42px;height:48px;border-radius:24px;background:none}
- .slim .side .fold:hover,.panel.tucked .fold:hover{background:var(--ash)}
- :is(.slim .side,.tucked) .fold::before{display:none}:is(.slim .side,.tucked) .fold svg{width:18px;height:18px}
+ .side .fold::before{content:"";position:absolute;inset:-8px -8px -8px -1px}
+ .side .fold:hover{background:var(--paper)}
+ .slim .side .fold{left:auto;width:44px;height:44px;border-radius:22px;background:none}
+ .slim .side .fold:hover{background:var(--ash)}
+ .slim .side .fold::before{display:none}.slim .side .fold svg{width:18px;height:18px}
 }
 /* Ready to drag */
-:is(.side,.panel):has(>.grip:is([data-size=side],[data-size=panel]):is(:hover,:focus-visible,:active))>.fold.fold,.sizing[data-sizing=side] .side>.fold.fold,.sizing[data-sizing=panel] .panel>.fold.fold{background:var(--ink);color:var(--paper)}
+.side:has(>.grip:is(:hover,:focus-visible,:active))>.fold.fold,.sizing .side>.fold.fold{background:var(--ink);color:var(--paper)}
 
 /* Where and when, set beside the headline number. */
 .big{display:flex;align-items:flex-end;gap:0 12px}.big .num{flex:none}
@@ -378,3 +349,21 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .topic.on{background:color-mix(in srgb,var(--paper) 82%,transparent)}
 @media(hover:hover){.topic:not(.on):hover{background:color-mix(in srgb,var(--paper) 62%,transparent)}}
 .topic.topic[aria-expanded=true]{background:var(--paper)}
+/* With an area picked: one line opens all its variables, in plain text, in
+   place of the chart and the ranking. */
+.shut{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:22px}.shut .ic{width:17px;height:17px}
+.shut:hover{background:color-mix(in srgb,var(--paper) 62%,transparent)}
+.go{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-right:-12px}
+.allvars,.back{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;line-height:1.3}:is(.allvars,.back) .ic{width:16px;height:16px}
+:is(.allvars,.back):hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.full .col>:is(.geo,.levels,.dist,.key){display:none}.full #lower{margin-top:0}
+.back{position:sticky;top:0;z-index:2;width:100%}.moved .back{background:var(--sea);box-shadow:0 9px 9px -2px var(--sea)}
+.who{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:12px;padding-top:6px}.who h3{font-size:20px;line-height:1.25}
+.who .rep{grid-column:1/-1;grid-row:2;font-size:15px;line-height:1.35;color:var(--soft);margin:0}.who .rep b{font-weight:500}.who .link{min-height:32px;font-size:15px}
+.cat .ic{display:none}.figures .cat .ic{display:inline-block;width:28px;height:28px;padding:5px;margin-right:9px;border-radius:50%;background:var(--ink);color:var(--paper);vertical-align:-8px}
+.figures{padding-bottom:12px}.figures .also :is(th,td){border:0}.figures .also thead th{padding-top:10px;font-weight:500}.figures .also .cat th{padding:16px 0 6px;font:800 18px/1.2 Manrope,sans-serif;letter-spacing:-.01em}
+.figures .also td{font-size:15px;line-height:1.3}.figures .also td:nth-child(2){font:800 17px/1.3 Manrope,sans-serif}.figures .src{padding-top:14px}
+.heard{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* The caption under the number is only for screen readers unless it has words to show. */
+.cap:has(>.heard){margin:0!important}
+@media(min-width:800px) and (max-width:1120px){.figures .also :is(th,td)+*{padding-inline-start:8px}.figures .also td{font-size:14px;overflow-wrap:anywhere}.figures .also td:nth-child(2){font-size:16px}.figures .also td+td{overflow-wrap:normal}.figures .also .cat th{font-size:17px}}
