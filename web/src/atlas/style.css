@@ -278,7 +278,6 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(min-width:800px){
  .paned .zoom{right:calc(var(--gut) + 388px);top:var(--below,150px);bottom:auto}
  .paned .veil::after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,var(--sea) var(--gut),transparent calc(var(--gut) + 90px))}.paned .dock{right:calc(var(--gut) + 388px)}
- .tight .dock{flex-direction:column;align-items:flex-end;gap:8px}
  .slim .veil{background:linear-gradient(0deg,var(--sea) 0,transparent 170px),linear-gradient(180deg,var(--sea) 0,transparent 100px)}
  .slim .dock{left:var(--gut)}
  .slim .side{bottom:auto;width:max-content;min-width:200px;max-width:264px;padding:12px 52px 14px 18px;border-radius:18px;background:var(--paper);box-shadow:var(--shade);cursor:pointer}
@@ -294,3 +293,16 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 /* Room for every dropdown arrow without a second row */
 @media(min-width:800px) and (max-width:1120px){.topic{padding:0 10px;gap:5px}}
 @media(min-width:1121px) and (max-width:1190px){.topics{left:calc(var(--gut) + 370px);gap:4px}.topic{padding:0 8px;gap:4px}}
+
+/* Stacked: the islands and the map view make one card, edge to edge. The name
+   sits over the lower part of its island. */
+@media(min-width:800px){
+ .tight .dock{left:auto;width:268px;flex-direction:column;align-items:stretch;gap:0;border-radius:16px;background:var(--paper);box-shadow:var(--shade)}
+ .tight .views{box-shadow:none;background:none;padding-top:2px}
+ .tight .isles{gap:0;padding:6px 6px 0}
+ .tight .isles button{position:relative;flex:1 1 0;min-width:max-content;height:46px;padding:0 2px 4px;align-content:end;border-radius:11px;font-size:13px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+ .tight .isles .x{display:none}
+ .tight .isles svg{position:absolute;left:50%;top:3px;translate:-50% 0;width:min(46px,100%);height:31px;opacity:.5}
+ .tight .isles span{position:relative}
+ .tight .isles [aria-pressed=true]{background:var(--ash);box-shadow:none}.tight .isles [aria-pressed=true] svg{opacity:.6}
+}

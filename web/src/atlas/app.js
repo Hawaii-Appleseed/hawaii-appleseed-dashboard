@@ -149,7 +149,7 @@ function arrange() {
   app.classList.remove('tight'); if (!wide.matches) return;
   const t = $('topics'); app.style.setProperty('--below', `${t.offsetTop + t.offsetHeight + 12}px`);
   const room = $('mapbox').clientWidth - 2 * margin() - (s ? 0 : 400) - (push ? PANEL : 0);
-  app.classList.toggle('tight', !compact() && $('isles').scrollWidth + $('viewCard').offsetWidth + 22 > room);
+  app.classList.toggle('tight', compact() || $('isles').scrollWidth + $('viewCard').offsetWidth + 22 > room);
 }
 // The color key while the details are minimized.
 function drawScale() {
@@ -571,7 +571,7 @@ function bind() {
 function padding() {
   const p = frame(); if (!wide.matches) return p;
   if (isSlim()) { p.left = margin() + 30; if (isle === 'state') p.top = Math.max(p.top, 222); }
-  if (pushes()) p.right = margin() + PANEL + 40; if (!compact() && $('app').classList.contains('tight')) p.bottom = 214; return p;
+  if (pushes()) p.right = margin() + PANEL + 40; if (!compact() && $('app').classList.contains('tight')) p.bottom = 204; return p;
 }
 const frame = () => (compact() ? { left: margin() + 300, right: 56, top: 170, bottom: 200 } : wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
 // ── Data tab ───────────────────────────────────────────────────────────────
