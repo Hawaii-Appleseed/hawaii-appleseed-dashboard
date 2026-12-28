@@ -38,6 +38,17 @@ const roomy = matchMedia('(min-width:1121px)');
 const compact = () => wide.matches && !roomy.matches;
 const margin = () => (compact() ? 16 : Math.max(innerWidth * 0.03, 20)); // same as the style sheet
 
+// The two panels: details on the left, and on the right every figure for the
+// area picked. Each can be minimized; a minimized panel stays that way until
+// it is opened again. The right one starts minimized where the map has no room.
+const PANEL = 388;           // the right panel and its gap, same as the style sheet
+let slim = false; let tucked = null; let roamed = false;
+const isSlim = () => slim && wide.matches;
+const hasPanel = () => wide.matches && !!picked && picked.level !== 'state' && !byTown();
+const fits = () => $('mapbox').clientWidth - 2 * margin() - (isSlim() ? 0 : compact() ? 288 : 368) - PANEL >= 440;
+const isTucked = () => tucked ?? !fits();
+const pushes = () => hasPanel() && !isTucked() && fits();   // open beside the map, not over it
+
 const M = () => getState().selectedVariable;
 const level = () => getState().activeLayer;
 const byTown = () => D.isPoints(M());
@@ -68,7 +79,7 @@ export async function start(root) {
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => openTab(b.dataset.tab, config); });
   try {
     st = await createStage($('map'), { padding, cooperative: embedded || !wide.matches, onHover, onPick: (f) => { if (f !== picked) pick(f, true); }, onFrame: drawMarks });
-    st.map.on('idle', settle);
+    st.map.on('idle', settle); st.map.on('movestart', (e) => { if (e.originalEvent) roamed = true; });
     st.setAreas(level(), F); await syncMap(); st.setView('flat', 0); $('wait').hidden = true; if (picked) st.pick(picked); setMarks();
     if (import.meta.env.DEV) window.__atlas = { st, D };
   } catch (e) { console.error(e); st = null; $('wait').hidden = false; $('wait').textContent = 'The map could not start in this browser. The numbers still work.'; }
@@ -101,26 +112,60 @@ async function syncMap() {
 }
 
 function pick(f, fromMap) {
-  picked = f || null; $('tip').hidden = true;
-  if (f && f.level !== 'state' && f.isle !== isle && isle !== 'state') go(view, f.isle);
+  const was = pushes(); const at = isle; picked = f || null; $('tip').hidden = true;
+  arrange(); if (f && f.level !== 'state' && f.isle !== isle && isle !== 'state') go(view, f.isle);
   else if (f && isle === 'state' && (f.level === 'house' || f.level === 'senate')) go(view, f.isle);
   if (!fromMap && st && st.S.picked !== picked) st.pick(picked);
-  drawAll(); setMarks();
+  drawAll(); if (at === isle && was !== pushes()) reframe(); setMarks();
 }
+// The clear part of the map changed: fit the island to it again, unless the
+// visitor has moved the map, then only slide a covered area into view.
+function reframe() {
+  if (!st) return; if (!roamed) { st.refit(600); return; }
+  if (!picked) return; const e = edge(); const x = st.anchor(picked).x; const by = x > e.right - 60 ? x - e.right + 100 : x < e.left + 40 ? x - e.left - 80 : 0;
+  if (by) st.map.panBy([by, 0], { duration: 500 });
+}
+function fold(on) { slim = on; drawAll(); reframe(); setMarks(); $('fold').focus({ preventScroll: true }); }
+function tuck(on) { tucked = on; drawAll(); reframe(); setMarks(); $('tuck')?.focus({ preventScroll: true }); }
 
 async function go(v, i, ms) {
   if (v === 'terrain' && view !== 'terrain') {
     const b = document.querySelector('[data-view=terrain]'); b.setAttribute('aria-busy', 'true');
     try { await loadHeights(); } catch (e) { console.error(e); say('The terrain did not load. Check your connection and try again.'); return; } finally { b.removeAttribute('aria-busy'); }
   }
-  view = v; isle = i; if (st) { st.S.island = i; st.setView(v, ms); } drawControls(); setMarks();
+  view = v; isle = i; roamed = false; if (st) { st.S.island = i; st.setView(v, ms); } drawControls(); setMarks();
 }
 let sayTimer = 0;
 function say(text) { const w = $('wait'); w.textContent = text; w.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(() => { w.hidden = true; }, 5000); }
 
 // ── Text column ────────────────────────────────────────────────────────────
 
-function drawAll() { drawControls(); drawSide(); drawStrip(); }
+function drawAll() { drawControls(); arrange(); drawSide(); drawStrip(); drawScale(); }
+
+// Sets out the two panels and moves the map's own controls clear of them.
+function arrange() {
+  const app = $('app'); const s = isSlim(); const push = pushes(); app.classList.toggle('slim', s); app.classList.toggle('paned', push);
+  const b = $('fold'); b.setAttribute('aria-expanded', String(!s)); b.title = s ? 'Show details' : 'Minimize'; b.setAttribute('aria-label', s ? 'Show the details' : 'Minimize the details');
+  app.classList.remove('tight'); if (!wide.matches) return;
+  const t = $('topics'); app.style.setProperty('--below', `${t.offsetTop + t.offsetHeight + 12}px`);
+  const room = $('mapbox').clientWidth - 2 * margin() - (s ? 0 : 400) - (push ? PANEL : 0);
+  app.classList.toggle('tight', !compact() && $('isles').scrollWidth + $('viewCard').offsetWidth + 22 > room);
+}
+// The color key while the details are minimized.
+function drawScale() {
+  const k = M(); const v = byTown() ? [] : F.map((f) => D.value(f, k)).filter((x) => x != null); $('scale').hidden = v.length < 2; if (v.length < 2) return;
+  $('scale').replaceChildren(D.show(k, Math.min(...v)), make('span', {}, ...now.colors.map((c) => { const i = make('i'); i.style.background = c; return i; })), D.show(k, Math.max(...v)));
+}
+function drawPanel(f) {
+  const box = $('panel'); const old = box.querySelector('.figures'); const top = box.dataset.id === String(f?.id) ? old?.scrollTop || 0 : 0; const key = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  box.hidden = !f; if (!f) { box.replaceChildren(); return; }
+  const small = isTucked(); box.classList.toggle('tucked', small); box.dataset.id = f.id;
+  const arrow = make('button', { type: 'button', className: 'fold', id: 'tuck', title: small ? 'Show every figure' : 'Minimize', ariaLabel: small ? `Show every figure for ${f.title}` : 'Minimize this panel', ariaExpanded: String(!small), onclick: () => tuck(!small) }); arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const shut = make('button', { type: 'button', className: 'shut', id: 'shut', title: 'Close', ariaLabel: `Close ${f.title} and go back to the state`, onclick: () => { pick(null); $('mapbox').querySelector('canvas')?.focus({ preventScroll: true }); } }); shut.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const head = make('header', {}, make('h3', { textContent: f.title }), shut); if (small) { box.replaceChildren(arrow, head); return; }
+  const list = make('div', { className: 'figures' }, ...about(f), figures(f), ...(f.places ? [covers(f)] : []));
+  box.replaceChildren(arrow, head, list); list.scrollTop = top; if (key) list.querySelector(`[data-k="${key}"]`)?.focus({ preventScroll: true });
+}
 
 function drawSide() {
   const k = M(); const f = picked; const only = byTown(); $('app').classList.toggle('picked', !!f);
@@ -129,9 +174,14 @@ function drawSide() {
   const big = only ? (towns ? total.toLocaleString('en-US') : '') : f ? D.showArea(k, f) : D.showState(k);
   $('big').textContent = big; $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
   if (only) $('cap').textContent = towns ? `people on Wealth-X’s list, in ${towns.length} towns` : '';
+  else if (f && isSlim()) $('cap').textContent = f.name;
   else if (f) $('cap').textContent = [f.name, D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') + '.';
   else $('cap').textContent = `statewide, ${D.measureYear(k)}`;
-  $('lower').replaceChildren(...(only ? townList() : f ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
+  const side = hasPanel(); drawPanel(side ? f : null);
+  const at = $('lower').querySelector('.rank')?.scrollTop || 0;
+  $('lower').replaceChildren(...(only ? townList() : f && !side ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
+  // Keep the list where it was, and the picked area in sight.
+  const rank = wide.matches && $('lower').querySelector('.rank'); if (rank) { rank.scrollTop = at; const on = rank.querySelector('[aria-current]'); if (on) { const y = on.offsetTop - rank.offsetTop; if (y < rank.scrollTop || y + on.offsetHeight + 26 > rank.scrollTop + rank.clientHeight) rank.scrollTop = y - rank.clientHeight / 2 + 21; } }
 }
 function clampDef() { const box = $('mDef'); box.classList.remove('open'); $('more').textContent = 'Read more'; $('more').hidden = box.scrollHeight <= box.clientHeight + 2; }
 
@@ -139,7 +189,7 @@ function rows(items, unit) {
   return make('ol', { className: `rank${all ? '' : ' short'}` }, ...items.map((f) => {
     const dot = make('i'); dot.style.background = unit ? 'var(--circle)' : color(D.value(f, M()));
     const b = make('button', { type: 'button', onclick: () => (unit ? null : pick(f)), onmouseenter: () => st?.hover(f), onmouseleave: () => st?.hover(null) }, dot, make('span', { textContent: f.name }), make('b', { textContent: D.showArea(M(), f) }));
-    b.dataset.id = f.id; return make('li', {}, b);
+    b.dataset.id = f.id; if (!unit && f === picked) b.setAttribute('aria-current', 'true'); return make('li', {}, b);
   }));
 }
 function ranking() {
@@ -152,20 +202,24 @@ function ranking() {
 const source = () => make('p', { className: 'src', textContent: `Source: ${D.measureSource(M())}` });
 
 const table = (head, body) => make('table', { className: 'also' }, make('thead', {}, make('tr', {}, ...head.map((x) => make('th', { textContent: x, scope: 'col' })))), ...body);
-function card(f) {
-  const own = f.level === 'state'; const kids = [];
+function figures(f) {
+  const own = f.level === 'state';
   const groups = D.panelGroups().map((g) => make('tbody', {}, make('tr', { className: 'cat' }, make('th', { textContent: g.label, colSpan: own ? 2 : 3, scope: 'colgroup' })), ...g.keys.filter((k) => D.value(f, k) != null).map((k) => {
-    const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k);
+    const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k); if (name.dataset) name.dataset.k = k;
     const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: D.showState(k) })); return tr;
   })));
-  if (!own) {
-    const url = `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
-    kids.push(make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })));
-    if (f.rep) kids.push(make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`));
-    if (f.places) kids.push(make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` }));
-    kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: 'View or print the fact sheet' }));
-  } else kids.push(make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' })));
-  kids.push(table(own ? ['Measure', 'State'] : ['Measure', f.level === 'county' ? 'County' : 'District', 'State'], groups), source());
+  return table(own ? ['Measure', 'State'] : ['Measure', f.level === 'county' ? 'County' : 'District', 'State'], groups);
+}
+const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` });
+function about(f) {
+  const kids = []; const url = `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
+  if (f.rep) kids.push(make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`));
+  kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: 'View or print the fact sheet' })); return kids;
+}
+function card(f) {
+  const kids = f.level === 'state' ? [make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' }))]
+    : [make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })), ...about(f).flatMap((n) => (n.matches('a') && f.places ? [covers(f), n] : [n]))];
+  kids.push(figures(f), source());
   return [make('div', { className: 'card' }, ...kids)];
 }
 // The circles count people on one list. The wealth ranges are a separate
@@ -234,7 +288,7 @@ function setMarks() {
   marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
   drawMarks(); settle();
 }
-const edge = () => ({ left: wide.matches ? margin() + (compact() ? 286 : 366) : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? (compact() ? 190 : 108) : 6) });
+const edge = () => ({ left: isSlim() ? margin() : wide.matches ? margin() + (compact() ? 304 : 392) : 8, right: $('mapbox').clientWidth - (pushes() ? margin() + PANEL : 10), top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? (compact() ? 190 : $('app').classList.contains('tight') ? 200 : 108) : 6) });
 function drawMarks() {
   if (!st || !marks.length) return; const e = edge();
   for (const k of marks) {
@@ -249,7 +303,7 @@ const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 function settle() {
   if (!st || st.map.isMoving() || !marks.length) return; const e = edge(); const land = st.outline(), poles = st.poles(); const frame = $('mapbox').getBoundingClientRect();
   const block = (el) => { const t = el.getBoundingClientRect(); return { l: t.left - frame.left, r: t.right - frame.left, t: t.top - frame.top, b: t.bottom - frame.top }; };
-  const used = [block($('zoom'))]; if (wide.matches) used.push(block($('viewCard')), block($('topics'))); else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
+  const used = [block($('zoom'))]; if (wide.matches) { used.push(block($('viewCard')), block($('topics'))); if (isSlim()) used.push(block($('side'))); if (hasPanel()) used.push(block($('panel'))); } else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
   // The first label placed limits the next, so try both orders.
   const place = (order) => { const taken = [...used]; const spots = new Map(); let sum = 0; for (const k of order) {
     const p = st.anchor(k.f); let best = null;
@@ -437,7 +491,7 @@ const score = (text, q) => { const p = plain(text); return p.startsWith(q) ? 0 :
 // its key ("rent burden"), ranked below a match on its name.
 function findMeasures(q) {
   if (q.length < 2) return [];
-  const also = (k) => `${Object.values(PARTS).flatMap((t) => t.parts).find(([, keys]) => keys.includes(k))?.[0] || ''} ${k.replaceAll('_', ' ')}`;
+  const also = (k) => `${Object.values(PARTS).flat().find(([, , keys]) => keys.includes(k))?.[0] || ''} ${k.replaceAll('_', ' ')}`;
   return D.menuKeys().map((k) => { const hit = D.measureName(k); const n = score(hit, q); return { k, hit, n: n < 9 ? n : plain(also(k)).includes(q) ? 3 : 9 }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n).slice(0, 8);
 }
 function findPlaces(q, pool, lvl) {
@@ -473,6 +527,8 @@ function bind() {
   $('strip').onpointermove = (e) => { const f = nearest(e); if (st) st.hover(f); else onHover(f); };
   $('strip').onpointerleave = () => (st ? st.hover(null) : onHover(null));
   $('strip').onclick = (e) => { const f = nearest(e); if (f) pick(f); };
+  $('fold').onclick = (e) => { e.stopPropagation(); fold(!slim); };
+  $('side').onclick = () => { if (isSlim()) fold(false); };
   $('more').onclick = () => { const on = $('mDef').classList.toggle('open'); $('more').textContent = on ? 'Read less' : 'Read more'; };
   $('options').onclick = () => openOptions($('optmenu').hidden);
   $('shaky').onchange = (e) => setState({ showReliability: e.target.checked });
@@ -496,7 +552,12 @@ function bind() {
   document.fonts?.ready.then(() => { if (F.length) { drawSide(); setMarks(); } });
 }
 
-const padding = () => (compact() ? { left: margin() + 300, right: 56, top: 170, bottom: 200 } : wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
+function padding() {
+  const p = frame(); if (!wide.matches) return p;
+  if (isSlim()) { p.left = margin() + 30; if (isle === 'state') p.top = Math.max(p.top, 222); }
+  if (pushes()) p.right = margin() + PANEL + 40; if (!compact() && $('app').classList.contains('tight')) p.bottom = 214; return p;
+}
+const frame = () => (compact() ? { left: margin() + 300, right: 56, top: 170, bottom: 200 } : wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
 // ── Data tab ───────────────────────────────────────────────────────────────
 // Brings in Plotly, most of the page's code, so it loads when first opened.
 let analysis = null;

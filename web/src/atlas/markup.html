@@ -49,6 +49,7 @@
   <nav class="topics" id="topics" aria-label="Choose a measure"></nav>
 
   <div class="side" id="side">
+    <button type="button" class="fold" id="fold" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="pick"><h2 id="mName"></h2></div>
     <div class="def"><p id="mDef"></p><button type="button" class="link" id="more" hidden>Read more</button></div>
     <p class="big" id="big"></p>
@@ -61,8 +62,11 @@
       <p class="ends" aria-hidden="true"><span id="lowEnd"></span><span id="highEnd"></span></p>
     </div>
     <div class="key" id="key"></div>
+    <p class="scale" id="scale" aria-hidden="true"></p>
     <div id="lower"></div>
   </div>
+
+  <aside class="panel" id="panel" aria-label="Every figure for this area" hidden></aside>
 
   <section class="data" id="tab-data" aria-label="Data" hidden>
         <div class="da-controls-row">

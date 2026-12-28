@@ -159,6 +159,7 @@ export async function createStage(el, opts) {
     for (let i = 0; i < 22; i++) { const z = (lo + hi) / 2; tr.zoom = z; for (let k = 0; k < 2; k++) { const q = box(); tr.center = tr.pointLocation(new maplibregl.Point(W / 2 + (q[0] + q[2]) / 2 - (pd.left + iw / 2), H / 2 + (q[1] + q[3]) / 2 - (pd.top + ih / 2))); } const q = box(); if (q[2] - q[0] <= iw && q[3] - q[1] <= ih) lo = z; else hi = z; }
     return { center: tr.center, zoom: lo, pitch, bearing };
   }
+  function resize() { const p = opts.padding(); small = Math.max(0.45, Math.min(1, (el.clientWidth - p.left - p.right) / 900)); }
   let last = null;
   function camera(ms = 1500) {
     const o = { ...framed(S.view, S.island), duration: ms }; const hop = last && last !== S.island; last = S.island;
@@ -249,13 +250,13 @@ export async function createStage(el, opts) {
     },
     setIsland(i, ms) { S.island = i; api.setView(S.view, ms); },
     setView(v, ms = 1500) {
-      S.view = v; hover(null); liftTo(v === 'terrain' ? LIFT[S.island] : 0, ms && ms * 0.9);
+      resize(); S.view = v; hover(null); liftTo(v === 'terrain' ? LIFT[S.island] : 0, ms && ms * 0.9);
       if (v === 'bars') { map.setLayoutProperty('bars', 'visibility', 'visible'); growTo(1, ms && ms * 0.8); } else if (grow) growTo(0, ms && 350);
       colors(); camera(ms);
     },
     pick(f) { mark(S.picked, { picked: false }); S.picked = f || null; mark(S.picked, { picked: true }); opts.onPick(S.picked); },
     zoom(by) { map.easeTo({ zoom: map.getZoom() + by, duration: calm() ? 0 : 300 }); },
-    refit(ms = 0) { map.resize(); const p = opts.padding(); small = Math.max(0.45, Math.min(1, (el.clientWidth - p.left - p.right) / 900)); if (S.paint) drawBars(); camera(ms); },
+    refit(ms = 0) { map.resize(); resize(); if (S.paint) drawBars(); camera(ms); },
     setCooperative(on) { map.cooperativeGestures[on ? 'enable' : 'disable'](); },
     destroy() { cancelAnimationFrame(growRaf); cancelAnimationFrame(liftRaf); map.remove(); },
   };
