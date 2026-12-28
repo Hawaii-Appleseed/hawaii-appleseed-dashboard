@@ -244,7 +244,7 @@ const hits = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 function settle() {
   if (!st || st.map.isMoving() || !marks.length) return; const e = edge(); const land = st.outline(), poles = st.poles(); const frame = $('mapbox').getBoundingClientRect();
   const block = (el) => { const t = el.getBoundingClientRect(); return { l: t.left - frame.left, r: t.right - frame.left, t: t.top - frame.top, b: t.bottom - frame.top }; };
-  const used = [block($('zoom'))]; if (wide.matches) used.push(block($('secondBox')), block($('topics'))); else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
+  const used = [block($('zoom'))]; if (wide.matches) used.push(block($('viewCard')), block($('topics'))); else for (const id of ['mName', 'topics', 'big', 'cap']) used.push(block($(id)));
   // The first label placed limits the next, so try both orders.
   const place = (order) => { const taken = [...used]; const spots = new Map(); let sum = 0; for (const k of order) {
     const p = st.anchor(k.f); let best = null;

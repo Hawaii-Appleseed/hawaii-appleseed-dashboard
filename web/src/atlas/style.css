@@ -105,12 +105,13 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .isles svg{width:56px;height:36px}.isles path{stroke:none;fill:color-mix(in srgb,var(--ink) 42%,transparent);transition:fill .2s}
 .isles [aria-pressed=true]{background:var(--paper);box-shadow:var(--shade)}.isles [aria-pressed=true] path{fill:var(--clay)}
 @media(hover:hover){.isles button:not([aria-pressed=true]):hover path{fill:var(--ink)}}
-.views{position:relative;display:flex;gap:10px;align-items:center;justify-content:end}
-.seg{display:flex;padding:4px;border-radius:28px;background:var(--paper);box-shadow:var(--shade)}
-.seg button{height:46px;padding:0 24px;border-radius:24px;font:700 17px Manrope,sans-serif;text-align:center}
+/* One card for how the map is drawn: the view, then what it is compared with. */
+.views{display:flex;flex-direction:column;gap:4px;min-width:250px;padding:6px;border-radius:16px;background:var(--paper);box-shadow:var(--shade)}
+.seg{display:flex;padding:3px;border-radius:11px;background:var(--ash)}
+.seg button{flex:1;height:36px;padding:0 14px;border-radius:9px;font:700 15px Manrope,sans-serif;text-align:center}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--paper)}.seg :disabled{opacity:.45;cursor:default}.seg [aria-busy]{opacity:.6;cursor:progress}
-.second{position:absolute;right:0;bottom:calc(100% + 12px);display:flex;align-items:center;gap:8px;height:44px;padding-inline:16px 8px;border-radius:22px;background:var(--paper);box-shadow:var(--shade);white-space:nowrap}
-.second select{field-sizing:content;height:36px;max-width:230px;border:0;background:transparent;font-size:16px;font-weight:600;text-overflow:ellipsis}
+.second{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-inline-start:8px;font-size:15px;white-space:nowrap}
+.second select{field-sizing:content;height:36px;max-width:190px;border:0;background:transparent;font-size:16px;font-weight:600;text-overflow:ellipsis}
 .second :is(option,optgroup){color:#1b292f;background:#fff}
 
 .mark{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}
@@ -129,8 +130,8 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .data .da-select{height:44px;font-size:16px}.data .da-download-btn{height:44px;border-radius:22px;padding:0 18px}.data .da-chart-row{grid-template-columns:minmax(0,1fr) 320px}
 .data .da-label{font-weight:500}.data .da-section-label{font:700 19px Manrope,sans-serif}.data .da-table td:first-child{white-space:normal}
 
-@media(max-width:1360px){.dock{left:calc(var(--gut) + 372px)}.isles svg{width:44px;height:30px}.isles button{padding-inline:7px}.isles .x{display:none}.seg button{padding:0 18px}}
-@media(min-width:1121px) and (max-width:1260px){.isles button{padding-inline:4px}.seg button,.tool{padding:0 14px}.find{width:206px}.find input{padding:0 14px}.tabs{margin-inline-start:4px}}
+@media(max-width:1360px){.dock{left:calc(var(--gut) + 372px)}.isles svg{width:44px;height:30px}.isles button{padding-inline:7px}.isles .x{display:none}}
+@media(min-width:1121px) and (max-width:1260px){.isles button{padding-inline:4px}.tool{padding:0 14px}.find{width:206px}.find input{padding:0 14px}.tabs{margin-inline-start:4px}}
 @media(min-width:1121px) and (max-width:1260px){.embedded .name{font-size:18px}.embedded .tools,.embedded .bar{gap:7px}.embedded .find{width:196px}}
 @media(min-width:1121px){.picked .def{display:none}}
 /* Short windows: keep the ranking in view */
@@ -154,7 +155,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  .zoom{top:auto;bottom:18px;right:auto;left:var(--gut)}
  .dock{position:relative;inset:auto;grid-area:3/1;flex-direction:column;align-items:center;gap:14px;padding:4px max(3vw,14px) 0}
  .isles{width:100%;max-width:560px}.isles button{flex:1;padding-inline:4px}
- .views{flex-wrap:wrap;justify-content:center}.second{position:static}
+ .views{width:100%;max-width:560px}
  .tools{grid-area:4/1;padding:20px var(--gut) 0}.find{flex:1;width:auto}
  .levels,.strip,.def,.key,#lower{margin-inline:var(--gut)}
  .levels{grid-area:5/1;margin-top:20px;max-width:520px}.strip{grid-area:6/1;width:calc(100% - 2*var(--gut))}.key{grid-area:7/1}.def{grid-area:8/1;margin-top:6px;max-width:64ch}#lower{grid-area:9/1;margin-top:10px;display:block}
@@ -172,7 +173,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 @media(max-width:560px){
  .name{font-size:16px;letter-spacing:-.01em;min-height:52px}.tabs{margin-top:4px}.tabs button{padding:0 9px;font-size:16px}
  .mapbox{height:430px}.pick h2{font-size:23px;text-align:start}.big{font-size:68px;margin-top:56px}.big.long{font-size:54px}.big.longest{font-size:46px}.cap{margin-top:126px;font-size:15px}
- .isles button{font-size:14px}.isles svg{width:40px;height:28px}.seg{width:100%}.seg button{flex:1;padding:0}.views{width:100%}.second{width:100%;order:2;justify-content:space-between}.second select{max-width:62%}
+ .isles button{font-size:14px}.isles svg{width:40px;height:28px}.seg button{height:44px;padding:0}.second select{height:44px;max-width:62%}
  .tools{flex-wrap:wrap}.find{flex:1 0 100%}.tools .tool{justify-content:center;flex:1}.opts{flex:1;display:flex}.menu.optmenu{inset-inline:0 auto;width:min(330px,calc(100vw - 2*var(--gut)))}
  .mark div{padding:5px 10px 6px;font-size:14px}.mark b{font-size:16px}
  .data .modebar{display:none}
