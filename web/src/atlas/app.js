@@ -181,9 +181,13 @@ function townList() {
 
 const svgEl = (t, a, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) n.setAttribute(k, a[k]); if (text) n.textContent = text; return n; };
 function drawStrip() {
-  const svg = $('strip'); const k = M(); const has = !byTown() && F.length > 1; svg.toggleAttribute('hidden', !has); $('levels').hidden = byTown(); document.querySelector('.geo').hidden = byTown(); $('side').style.setProperty('--h', now.colors[1] || now.colors[0]); dots = []; drawKey(); if (!has) return;
+  const svg = $('strip'); const k = M(); const has = !byTown() && F.length > 1; $('dist').hidden = !has; $('levels').hidden = byTown(); document.querySelector('.geo').hidden = byTown(); $('side').style.setProperty('--h', now.colors[1] || now.colors[0]); dots = []; drawKey(); if (!has) return;
   const W = svg.clientWidth; if (!W) return;
-  const items = F.filter((f) => D.value(f, k) != null); const v = items.map((f) => D.value(f, k)); const lo = Math.min(...v), hi = Math.max(...v); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
+  const items = F.filter((f) => D.value(f, k) != null); const v = items.map((f) => D.value(f, k));
+  // Say what a dot is and which way the scale runs.
+  $('dotKey').textContent = `Each dot is one ${D.LEVELS[level()].one}`;
+  const share = D.tick(k, v[0] ?? 0).includes('%') ? ' share' : ''; $('lowEnd').textContent = `← Lower${share}`; $('highEnd').textContent = `Higher${share} →`;
+  const lo = Math.min(...v), hi = Math.max(...v); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
   const out = []; const cut = [lo, ...now.cuts, hi];
   for (let i = 0; i + 1 < cut.length; i++) { const a = i ? x(cut[i]) : 0; const b = i + 2 === cut.length ? W : x(cut[i + 1]) - 1.5; out.push(svgEl('rect', { x: a, y: base + 4, width: Math.max(0, b - a), height: 7, fill: now.colors[i] })); }
   // Round numbers on the scale: closer together if fewer than two fit.
