@@ -116,7 +116,7 @@ function pick(f, fromMap) {
   arrange(); if (f && f.level !== 'state' && f.isle !== isle && isle !== 'state') go(view, f.isle);
   else if (f && isle === 'state' && (f.level === 'house' || f.level === 'senate')) go(view, f.isle);
   if (!fromMap && st && st.S.picked !== picked) st.pick(picked);
-  drawAll(); if (at === isle && was !== pushes()) reframe(); setMarks();
+  drawAll(); if (fromMap && f) $('col').scrollTop = 0; if (at === isle && was !== pushes()) reframe(); setMarks();
 }
 // The clear part of the map changed: fit the island to it again, unless the
 // visitor has moved the map, then only slide a covered area into view.
@@ -178,17 +178,18 @@ function drawSide() {
   else if (f) $('cap').textContent = [f.name, D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') + '.';
   else $('cap').textContent = `statewide, ${D.measureYear(k)}`;
   const side = hasPanel(); drawPanel(side ? f : null);
-  const at = $('lower').querySelector('.rank')?.scrollTop || 0;
   $('lower').replaceChildren(...(only ? townList() : f && !side ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
-  // Keep the list where it was, and the picked area in sight.
-  const rank = wide.matches && $('lower').querySelector('.rank'); if (rank) { rank.scrollTop = at; const on = rank.querySelector('[aria-current]'); if (on) { const y = on.offsetTop - rank.offsetTop; if (y < rank.scrollTop || y + on.offsetHeight + 26 > rank.scrollTop + rank.clientHeight) rank.scrollTop = y - rank.clientHeight / 2 + 21; } }
+  // The column scrolls as one. A new variable or level starts it at the top.
+  const showing = `${k} ${level()}`; if (showing !== drawSide.showing) { drawSide.showing = showing; $('col').scrollTop = 0; }
 }
 function clampDef() { const box = $('mDef'); box.classList.remove('open'); $('more').textContent = 'Read more'; $('more').hidden = box.scrollHeight <= box.clientHeight + 2; }
 
+let resting = 0;             // rows sliding under the pointer while scrolling do not light the map
 function rows(items, unit) {
+  clearTimeout(resting);
   return make('ol', { className: `rank${all ? '' : ' short'}` }, ...items.map((f) => {
     const dot = make('i'); dot.style.background = unit ? 'var(--circle)' : color(D.value(f, M()));
-    const b = make('button', { type: 'button', onclick: () => (unit ? null : pick(f)), onmouseenter: () => st?.hover(f), onmouseleave: () => st?.hover(null) }, dot, make('span', { textContent: f.name }), make('b', { textContent: D.showArea(M(), f) }));
+    const b = make('button', { type: 'button', onclick: () => (unit ? null : pick(f)), onmouseenter: () => { clearTimeout(resting); resting = setTimeout(() => st?.hover(f), 70); }, onmouseleave: () => { clearTimeout(resting); st?.hover(null); } }, dot, make('span', { textContent: f.name }), make('b', { textContent: D.showArea(M(), f) }));
     b.dataset.id = f.id; if (!unit && f === picked) b.setAttribute('aria-current', 'true'); return make('li', {}, b);
   }));
 }
