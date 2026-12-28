@@ -328,7 +328,6 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .grip::after{content:"";position:absolute;border-radius:3px;background:var(--ink);opacity:0;transition:opacity .15s}
 .grip:is(:hover,:focus-visible)::after,.sizing .grip:active::after{opacity:.3}.grip:focus-visible{outline:none}
 .side .grip{left:calc(100% + 13px);top:0;bottom:18px;width:12px}.side .grip::after,.panel .g-panel::after{display:none}
-:is(.side,.panel):has(>.grip:is([data-size=side],[data-size=panel]):is(:hover,:focus-visible,:active))>.fold,.sizing[data-sizing=side] .side>.fold,.sizing[data-sizing=panel] .panel>.fold{background:var(--ink);color:var(--paper)}
 .panel .g-panel{inset:18px auto 18px -15px;width:15px}
 .g-low{left:20px;right:18px;top:100%;height:14px;cursor:row-resize}.g-low::after{inset:5px auto 5px 50%;width:64px;margin-left:-32px}
 .g-both{left:-13px;bottom:-13px;width:34px;height:34px;cursor:nesw-resize}
@@ -339,3 +338,17 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .slim .side .grip,.tucked .grip{display:none}
 @media(max-width:799px){.grip{display:none}}
 @media(min-width:800px){.thin .levels button{padding-inline:4px;font-size:14px}}
+/* The arrow tabs: a slim, see-through sliver that fills in under the pointer.
+   What can be clicked is wider than what shows. */
+@media(min-width:800px){
+ .side .fold,.panel .fold{width:13px;height:46px;z-index:3;border-radius:7px;background:color-mix(in srgb,var(--paper) 62%,transparent);box-shadow:none;transition:background .15s}
+ .side .fold{left:calc(100% + 15px)}.panel .fold{right:calc(100% + 4px)}
+ .fold svg{width:12px;height:12px}
+ .side .fold::before,.panel .fold::before{content:"";position:absolute;inset:-8px -8px -8px -1px}.panel .fold::before{inset:-8px -4px -8px -9px}
+ .side .fold:hover,.panel .fold:hover{background:var(--paper)}
+ .slim .side .fold{left:auto;width:44px;height:44px;border-radius:22px;background:none}.panel.tucked .fold{width:42px;height:48px;border-radius:24px;background:none}
+ .slim .side .fold:hover,.panel.tucked .fold:hover{background:var(--ash)}
+ :is(.slim .side,.tucked) .fold::before{display:none}:is(.slim .side,.tucked) .fold svg{width:18px;height:18px}
+}
+/* Ready to drag */
+:is(.side,.panel):has(>.grip:is([data-size=side],[data-size=panel]):is(:hover,:focus-visible,:active))>.fold.fold,.sizing[data-sizing=side] .side>.fold.fold,.sizing[data-sizing=panel] .panel>.fold.fold{background:var(--ink);color:var(--paper)}
