@@ -185,7 +185,8 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .tabs button{display:inline-flex;align-items:center;gap:7px}
 .tool{gap:8px}
 .find>.ic{position:absolute;left:15px;top:12px;pointer-events:none;color:var(--soft)}.find input{padding-left:44px!important}
-.geo{display:flex;align-items:center;gap:7px;margin-top:12px;font-weight:600;font-size:15px}.geo .ic{width:18px;height:18px}
+/* Same label as "Variables" over the topic row. */
+.geo{margin-top:14px;font-size:14px;line-height:20px;font-weight:600;color:var(--soft)}
 .side .geo+.levels{margin-top:4px}
 .pick h2{min-height:36px}
 @media(min-width:1121px){.pick h2{font-size:34px;line-height:1.05}}
