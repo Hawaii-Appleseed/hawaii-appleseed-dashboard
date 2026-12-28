@@ -1,5 +1,5 @@
 /* The new look. The sea leads, Appleseed's charcoal supports, clay marks what
-   matters. data-mode (light or dark) is set by app.js; the tokens are plain
+   matters. Light only; the tokens are plain
    values because the Data tab's chart reads them too. */
 @import '../styles/analysis.css';
 
@@ -8,9 +8,6 @@
  --bg:#ffffff;--surface:#ffffff;--surface-sunken:#eef2ec;--line-strong:#b9c6c1;--ink-2:#36484e;--ink-3:#4c5e64;--accent:#1b292f;--accent-hover:#354f52;--accent-soft:#e6ebe3;--danger:#a32d2d;
  --gray-0:#ffffff;--gray-100:#dfe5e0;--gray-300:#84a98c;--gray-600:#36484e;--gray-900:#1b292f;--chart-bar:#a5452f;--chart-ref:#1b292f;--chart-surface:#ffffff;--chart-font:Poppins, sans-serif;
  --text-xs:14px;--text-sm:15px;--text-md:17px;--radius-md:10px;--radius-lg:14px;--shadow-sm:none;--focus-ring:0 0 0 3px #a5452f80;--dur-fast:.15s;--ease:ease}
-:root[data-mode=dark]{--sea:#21323b;--ink:#f1f6f4;--soft:#bccccd;--paper:#162228;--ash:#1c2b32;--line:#ffffff30;--clay:#eaa673;--circle:#5fc0b6;color-scheme:dark;
- --bg:#162228;--surface:#162228;--surface-sunken:#1f2f37;--line-strong:#3f5661;--ink-2:#bccccd;--ink-3:#a9bcc0;--accent:#f1f6f4;--accent-hover:#ffffff;--accent-soft:#1f2f37;--danger:#f0a090;
- --gray-0:#162228;--gray-100:#2c3e47;--gray-300:#5d7680;--gray-600:#bccccd;--gray-900:#f1f6f4;--chart-bar:#e5a06c;--chart-ref:#f1f6f4;--chart-surface:#162228;--focus-ring:0 0 0 3px #eaa67380}
 
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}

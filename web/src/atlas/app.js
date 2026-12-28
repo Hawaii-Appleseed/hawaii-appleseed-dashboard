@@ -18,7 +18,7 @@ const TOWNS = 'millionaires';
 // Six steps, light to dark. `sea` is the old blue: old links all say
 // scheme=blue because that was the default, so only a choice made here counts.
 const RAMPS = {
-  clay: { light: ['#f7ead6', '#f0cda2', '#e5a06c', '#d0714a', '#a5452f', '#6b2320'], dark: ['#f7ead6', '#f0cda2', '#e5a06c', '#d0714a', '#ab4a33', '#7c2b25'] },
+  clay: ['#f7ead6', '#f0cda2', '#e5a06c', '#d0714a', '#a5452f', '#6b2320'],
   sea: ['#eff6fb', '#c6dbef', '#8fc0e0', '#4d94c8', '#1f66ab', '#0a3a75'],
   green: ['#eef7ea', '#c7e9c0', '#92d08b', '#4aa95f', '#1f7d3f', '#04502a'],
   red: ['#feeae2', '#fcbba1', '#fb8a69', '#ea4a35', '#b9171d', '#700a12'],
@@ -30,7 +30,7 @@ let F = [];                 // areas at the level on the map
 let towns = null;           // town circles, once wanted
 let st = null;              // the map
 let picked = null; let hot = null; let view = 'flat'; let isle = 'state';
-let high = true; let all = false; let mode = null;
+let high = true; let all = false;
 let marks = []; let dots = [];
 let embedded = false;
 const wide = matchMedia('(min-width:1121px)');
@@ -40,8 +40,7 @@ const M = () => getState().selectedVariable;
 const level = () => getState().activeLayer;
 const byTown = () => D.isPoints(M());
 const list = () => (byTown() ? towns || [] : F);
-const theme = () => mode || document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
-function paint(k = M()) { const cuts = byTown() ? [] : D.cuts(F, k); return { cuts, colors: COLORS(RAMPS[getState().colorScheme] || RAMPS.clay, theme(), cuts.length + 1) }; }
+function paint(k = M()) { const cuts = byTown() ? [] : D.cuts(F, k); return { cuts, colors: COLORS(RAMPS[getState().colorScheme] || RAMPS.clay, cuts.length + 1) }; }
 let now = { cuts: [], colors: ['#d0714a'] };
 const color = (v) => { let i = 0; while (i < now.cuts.length && v >= now.cuts[i]) i++; return now.colors[i]; };
 const sorted = (l) => l.filter((f) => D.value(f, M()) != null).sort((a, b) => D.value(b, M()) - D.value(a, M()));
@@ -49,7 +48,7 @@ const sorted = (l) => l.filter((f) => D.value(f, M()) != null).sort((a, b) => D.
 export async function start(root) {
   const page = document.createElement('template'); page.innerHTML = markup; root.replaceWith(page.content);
   embedded = isEmbedded(); document.documentElement.classList.toggle('embedded', embedded);
-  setMode(); bind();
+  bind();
   let config;
   try {
     let reps; [config, reps] = await Promise.all([loadConfig(), loadRepData()]);
@@ -66,7 +65,7 @@ export async function start(root) {
   writeToUrl();
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => openTab(b.dataset.tab, config); });
   try {
-    st = await createStage($('map'), { theme: theme(), padding, cooperative: embedded || !wide.matches, onHover, onPick: (f) => { if (f !== picked) pick(f, true); }, onFrame: drawMarks });
+    st = await createStage($('map'), { padding, cooperative: embedded || !wide.matches, onHover, onPick: (f) => { if (f !== picked) pick(f, true); }, onFrame: drawMarks });
     st.map.on('idle', settle);
     st.setAreas(level(), F); await syncMap(); st.setView('flat', 0); $('wait').hidden = true; if (picked) st.pick(picked); setMarks();
     if (import.meta.env.DEV) window.__atlas = { st, D };
@@ -294,7 +293,7 @@ function drawControls() {
 function buildMenus() {
   $('levels').replaceChildren(...Object.entries(D.LEVELS).map(([k, l]) => { const b = make('button', { type: 'button', textContent: l.button, onclick: () => setState({ activeLayer: k }) }); b.dataset.level = k; return b; }));
   $('second').replaceChildren(make('option', { value: '' }), ...D.menuGroups().map((g) => { const o = make('optgroup', { label: g.label }); o.append(...g.keys.filter(D.canCompare).map((k) => make('option', { value: k, textContent: D.measureName(k) }))); return o; }));
-  $('ramps').replaceChildren(...Object.entries(RAMPS).map(([k, r]) => { const b = make('button', { type: 'button', role: 'radio', title: RAMP_NAMES[k], ariaLabel: RAMP_NAMES[k], onclick: () => setState({ colorScheme: k }) }); b.dataset.ramp = k; b.style.background = `linear-gradient(90deg,${(r.light || r).map((c, i) => `${c} ${(i / 6) * 100}% ${((i + 1) / 6) * 100}%`).join(',')})`; return b; }));
+  $('ramps').replaceChildren(...Object.entries(RAMPS).map(([k, r]) => { const b = make('button', { type: 'button', role: 'radio', title: RAMP_NAMES[k], ariaLabel: RAMP_NAMES[k], onclick: () => setState({ colorScheme: k }) }); b.dataset.ramp = k; b.style.background = `linear-gradient(90deg,${r.map((c, i) => `${c} ${(i / 6) * 100}% ${((i + 1) / 6) * 100}%`).join(',')})`; return b; }));
 }
 const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ʻ'’]/g, '').toLowerCase();
 
@@ -419,15 +418,12 @@ function bind() {
   $('find').onkeydown = (e) => { if (e.key === 'Enter' && at >= 0) { e.preventDefault(); choose(at); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('found').hidden) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; light(); } };
   $('found').onmousedown = (e) => e.preventDefault();
   $('openFull').hidden = !embedded;
-  $('mode').onclick = () => { mode = theme() === 'dark' ? 'light' : 'dark'; setMode(); };
   document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (openTopic && !e.target.closest('.topicbox')) showTopic(null); if (!e.target.closest('.find')) closeFound(); if (!e.target.closest('.opts')) openOptions(false); });
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input,textarea,select') && $('tab-data').hidden) { e.preventDefault(); $('find').focus(); return; }
     if (e.key !== 'Escape') return;
     if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (picked) pick(null);
   });
-  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { mode = null; setMode(); });
-  new MutationObserver(() => { mode = null; setMode(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   wide.addEventListener('change', () => { st?.setCooperative(embedded || !wide.matches); });
   let size = ''; let wait = 0;
   new ResizeObserver(() => { const b = $('mapbox'); const s = `${b.clientWidth}x${b.clientHeight}`; if (s === size || !b.clientWidth) return; size = s; clearTimeout(wait); wait = setTimeout(() => { if (F.length) drawAll(); if (st) { st.refit(0); setMarks(); } }, 120); }).observe($('mapbox'));
@@ -435,11 +431,6 @@ function bind() {
 }
 
 const padding = () => (wide.matches ? { left: margin() + 396, right: 70, top: 140, bottom: 142 } : { left: 22, right: 22, top: $('mapbox').clientWidth < 560 ? 290 : 270, bottom: 30 });
-function setMode() {
-  const m = theme(); const el = document.documentElement; if (el.dataset.mode === m) return; el.dataset.mode = m; $('mode').textContent = m === 'dark' ? 'Light' : 'Dark';
-  if (!F.length) return; now = paint(); drawSide(); drawStrip(); if (st) { st.setTheme(m); syncMap(); } analysis?.then((a) => a.refresh());
-}
-
 // ── Data tab ───────────────────────────────────────────────────────────────
 // Brings in Plotly, most of the page's code, so it loads when first opened.
 let analysis = null;

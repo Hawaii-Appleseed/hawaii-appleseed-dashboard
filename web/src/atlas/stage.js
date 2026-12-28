@@ -26,12 +26,12 @@ function addPackProtocol() {
   });
 }
 
-const DEEP = { light: '#b4cac6', dark: '#21323b' };
-const PLAIN = { light: '#dfe4da', dark: '#4a626a' }; // land under bars and circles
-const GLOW = { light: ['#ffffff', 0.6], dark: ['#6f919a', 0.35] };
-const SHORE = { light: '#2f3e46', dark: '#0f1a20' };
+const DEEP = '#b4cac6';
+const PLAIN = '#dfe4da'; // land under bars and circles
+const GLOW = ['#ffffff', 0.6];
+const SHORE = '#2f3e46';
 const PICKED = '#1c6e6a';
-const CIRCLE = { light: '#1c6e6a', dark: '#5fc0b6' };
+const CIRCLE = '#1c6e6a';
 const SEA = [-161.7, 18.0, -154.0, 23.2];
 
 export const ISLANDS = {
@@ -65,18 +65,17 @@ function hatch(cross, alpha) { // the same two hatches as the old look
   x.stroke(); const d = x.getImageData(0, 0, 12, 12); return { width: 12, height: 12, data: new Uint8Array(d.data.buffer) };
 }
 
-// `opts`: theme, padding(), cooperative, onHover(feature, point),
+// `opts`: padding(), cooperative, onHover(feature, point),
 // onPick(feature), onFrame().
 export async function createStage(el, opts) {
   addPackProtocol();
   const [coast] = await Promise.all([fetchJson('/atlas/coast.json'), pack('look')]);
-  const S = { theme: opts.theme, view: 'flat', island: opts.island || 'state', level: null, hover: null, picked: null, measure: null, height: null, paint: null, towns: null };
+  const S = { view: 'flat', island: opts.island || 'state', level: null, hover: null, picked: null, measure: null, height: null, paint: null, towns: null };
   let feats = []; let polys = []; let barFeats = [];
   const p0 = opts.padding();
   let small = Math.max(0.45, Math.min(1, (el.clientWidth - p0.left - p0.right) / 900)); // 1 on a laptop, about half on a phone
   const flagged = ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'picked'], false]];
   const raster = (name, maxzoom, bounds = SEA) => ({ type: 'raster', tiles: [`pack://${name}/{z}/{x}/{y}`], tileSize: 256, minzoom: name.startsWith('ocean') ? 5 : 6, maxzoom, bounds });
-  const T = S.theme;
 
   const map = new maplibregl.Map({
     container: el, attributionControl: false, maxPitch: 72, minZoom: 5, maxZoom: 13, fadeDuration: 0, antialias: true,
@@ -85,29 +84,29 @@ export async function createStage(el, opts) {
     style: {
       version: 8,
       sources: {
-        ocean: raster(`ocean-${T}`, 8),
+        ocean: raster('ocean-light', 8),
         areas: { type: 'geojson', data: fc([]) }, bars: { type: 'geojson', data: fc([]) }, spots: { type: 'geojson', data: fc([]) }, towns: { type: 'geojson', data: fc([]) },
         coast: { type: 'geojson', data: coast },
         'relief-state': raster('relief', 9), 'relief-oahu': raster('relief-oahu', 11, [-158.37, 21.13, -157.51, 21.77]),
         dem: { type: 'raster-dem', tiles: ['pack://dem/{z}/{x}/{y}'], tileSize: 256, minzoom: 6, maxzoom: 9, encoding: 'terrarium', bounds: SEA },
       },
       layers: [
-        { id: 'bg', type: 'background', paint: { 'background-color': DEEP[T] } },
+        { id: 'bg', type: 'background', paint: { 'background-color': DEEP } },
         { id: 'ocean', type: 'raster', source: 'ocean', paint: { 'raster-fade-duration': 0 } },
-        { id: 'glow', type: 'line', source: 'coast', paint: { 'line-color': GLOW[T][0], 'line-opacity': GLOW[T][1], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 16], 'line-blur': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 14] } },
-        { id: 'fill', type: 'fill', source: 'areas', paint: { 'fill-color': PLAIN[T], 'fill-antialias': false } },
+        { id: 'glow', type: 'line', source: 'coast', paint: { 'line-color': GLOW[0], 'line-opacity': GLOW[1], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 16], 'line-blur': ['interpolate', ['linear'], ['zoom'], 6, 5, 10, 14] } },
+        { id: 'fill', type: 'fill', source: 'areas', paint: { 'fill-color': PLAIN, 'fill-antialias': false } },
         { id: 'relief-state', type: 'raster', source: 'relief-state', paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 0 } },
         { id: 'relief-oahu', type: 'raster', source: 'relief-oahu', paint: { 'raster-opacity': 0.72, 'raster-fade-duration': 0 } },
         { id: 'shaky-1', type: 'fill', source: 'areas', filter: ['in', ['id'], ['literal', []]], paint: { 'fill-pattern': 'hatch-1' } },
         { id: 'shaky-2', type: 'fill', source: 'areas', filter: ['in', ['id'], ['literal', []]], paint: { 'fill-pattern': 'hatch-2' } },
         { id: 'edges', type: 'line', source: 'areas', paint: { 'line-color': '#ffffff', 'line-opacity': 0.75, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.35, 9, 1, 12, 1.8] } },
-        { id: 'shore', type: 'line', source: 'coast', paint: { 'line-color': SHORE[T], 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 10, 1.1] } },
+        { id: 'shore', type: 'line', source: 'coast', paint: { 'line-color': SHORE, 'line-opacity': 0.55, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 10, 1.1] } },
         { id: 'mark-case', type: 'line', source: 'areas', layout: { 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 5, 'line-opacity': ['case', flagged, 0.95, 0] } },
         { id: 'mark', type: 'line', source: 'areas', layout: { 'line-join': 'round' }, paint: { 'line-color': '#1c282e', 'line-width': 2.2, 'line-opacity': ['case', flagged, 1, 0] } },
         { id: 'bars', type: 'fill-extrusion', source: 'bars', layout: { visibility: 'none' }, paint: { 'fill-extrusion-height': 0, 'fill-extrusion-opacity': 0.96, 'fill-extrusion-vertical-gradient': true } },
         { id: 'ring-case', type: 'circle', source: 'spots', layout: { visibility: 'none' }, paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 4.5, 'circle-stroke-opacity': 0.9 } },
         { id: 'ring', type: 'circle', source: 'spots', layout: { visibility: 'none' }, paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#1c282e', 'circle-stroke-width': 2 } },
-        { id: 'towns', type: 'circle', source: 'towns', layout: { visibility: 'none', 'circle-sort-key': ['-', ['get', 'millionaires']] }, paint: { 'circle-color': CIRCLE[T], 'circle-opacity': 0.82, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 3, 1.4], 'circle-radius': TOWN_R } },
+        { id: 'towns', type: 'circle', source: 'towns', layout: { visibility: 'none', 'circle-sort-key': ['-', ['get', 'millionaires']] }, paint: { 'circle-color': CIRCLE, 'circle-opacity': 0.82, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['case', ['boolean', ['feature-state', 'hover'], false], 3, 1.4], 'circle-radius': TOWN_R } },
       ],
       light: { anchor: 'viewport', position: [1.3, 215, 38], intensity: 0.32, color: '#ffffff' },
     },
@@ -219,10 +218,10 @@ export async function createStage(el, opts) {
 
   function colors() {
     if (!S.paint) return; const plain = S.view === 'bars' || S.towns === 'only';
-    const c = S.towns === 'only' ? CIRCLE[S.theme] : step();
-    map.setPaintProperty('fill', 'fill-color', plain ? PLAIN[S.theme] : c);
+    const c = S.towns === 'only' ? CIRCLE : step();
+    map.setPaintProperty('fill', 'fill-color', plain ? PLAIN : c);
     map.setPaintProperty('bars', 'fill-extrusion-color', ['case', flagged, S.towns === 'only' ? '#e5a06c' : PICKED, c]);
-    map.setPaintProperty('edges', 'line-opacity', plain && S.theme === 'dark' ? 0.3 : 0.75); // let the bars lead
+    map.setPaintProperty('edges', 'line-opacity', 0.75);
     map.setLayoutProperty('towns', 'visibility', S.towns && !(S.towns === 'only' && S.view === 'bars') ? 'visible' : 'none');
     const rings = S.ring && S.view !== 'bars' && S.towns !== 'only';
     for (const id of ['ring-case', 'ring']) map.setLayoutProperty(id, 'visibility', rings ? 'visible' : 'none');
@@ -248,10 +247,6 @@ export async function createStage(el, opts) {
       for (const n of [1, 2]) map.setFilter(`shaky-${n}`, ['in', ['id'], ['literal', shaky?.[n] || []]]);
       colors(); drawBars();
     },
-    setTheme(t) {
-      S.theme = t; map.getSource('ocean').setTiles([`pack://ocean-${t}/{z}/{x}/{y}`]); map.setPaintProperty('bg', 'background-color', DEEP[t]);
-      map.setPaintProperty('glow', 'line-color', GLOW[t][0]); map.setPaintProperty('glow', 'line-opacity', GLOW[t][1]); map.setPaintProperty('shore', 'line-color', SHORE[t]); map.setPaintProperty('towns', 'circle-color', CIRCLE[t]); colors();
-    },
     setIsland(i, ms) { S.island = i; api.setView(S.view, ms); },
     setView(v, ms = 1500) {
       S.view = v; hover(null); liftTo(v === 'terrain' ? LIFT[S.island] : 0, ms && ms * 0.9);
@@ -270,4 +265,4 @@ export async function createStage(el, opts) {
 // Town circles: area follows the count.
 const townRadius = (n, z) => (2.4 + Math.sqrt(n) * 1.7) * Math.max(0.75, Math.min(2.2, 0.75 + (z - 6) * 0.25));
 const TOWN_R = ['interpolate', ['linear'], ['zoom'], ...[6, 12].flatMap((z) => [z, ['*', ['+', 2.4, ['*', 1.7, ['sqrt', ['get', 'millionaires']]]], Math.max(0.75, Math.min(2.2, 0.75 + (z - 6) * 0.25))]])];
-export const COLORS = (scheme, theme, n) => spread(scheme[theme] || scheme, n);
+export const COLORS = (scheme, n) => spread(scheme, n);

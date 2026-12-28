@@ -49,12 +49,6 @@ export async function initAnalysis(sharedConfig) {
   }
 }
 
-// Redraw with the page's current colors (the new look's light/dark switch).
-export function refresh() {
-  if (initialized) return refreshChart();
-  return undefined;
-}
-
 // Whether a variable is offered in the Data tab (see buildControls).
 function isChartable(key) {
   const v = config.variables?.variables?.[key];
