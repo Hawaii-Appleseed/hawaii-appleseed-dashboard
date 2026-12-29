@@ -250,14 +250,28 @@ function ranking() {
 }
 const source = () => make('p', { className: 'src', textContent: `Source: ${D.measureSource(M())}` });
 
-const table = (head, body) => make('table', { className: 'also' }, make('thead', {}, make('tr', {}, ...head.map((x) => make('th', { textContent: x, scope: 'col' })))), ...body);
+const table = (head, body, className = 'also') => make('table', { className }, make('thead', {}, make('tr', {}, ...head.map((x) => make('th', { textContent: x, scope: 'col' })))), ...body);
+// Its groups fold. The one with the variable on the map starts open; what the
+// visitor opens or shuts stays that way until a variable from a shut group is picked.
+const unfolded = new Set(); let lastGroup = null;
+function groupHead(g, rows, span) {
+  const head = make('button', { type: 'button', className: 'gh' }, icon(GROUP_ICONS[g.label] || ''), make('span', { textContent: g.label }), make('small', {}, String(rows.length), make('span', { className: 'heard', textContent: rows.length === 1 ? ' variable' : ' variables' })), icon('<path d="m6 9 6 6 6-6"/>', 'chev')); head.dataset.k = `group ${g.label}`;
+  const set = () => { const on = unfolded.has(g.label); head.setAttribute('aria-expanded', String(on)); for (const r of rows) r.hidden = !on; };
+  head.onclick = () => { if (!unfolded.delete(g.label)) unfolded.add(g.label); set(); }; set();
+  return make('tr', { className: 'cat' }, make('th', { colSpan: span, scope: 'colgroup' }, head));
+}
 function figures(f) {
   const own = f.level === 'state';
-  const groups = D.panelGroups().map((g) => make('tbody', {}, make('tr', { className: 'cat' }, make('th', { colSpan: own ? 2 : 3, scope: 'colgroup' }, icon(GROUP_ICONS[g.label] || ''), g.label)), ...g.keys.filter((k) => D.value(f, k) != null).map((k) => {
-    const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k); if (name.dataset) name.dataset.k = k;
-    const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: D.showState(k) })); return tr;
-  })));
-  return table(own ? ['Variable', 'State'] : ['Variable', f.level === 'county' ? 'County' : 'District', 'State'], groups);
+  const sets = D.panelGroups().map((g) => ({ ...g, keys: g.keys.filter((k) => D.value(f, k) != null) })).filter((g) => g.keys.length);
+  const mine = sets.find((g) => g.keys.includes(M()))?.label; if (mine && mine !== lastGroup) { if (!unfolded.has(mine)) { unfolded.clear(); unfolded.add(mine); } lastGroup = mine; }
+  const groups = sets.map((g) => {
+    const rows = g.keys.map((k) => {
+      const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k); if (name.dataset) name.dataset.k = k;
+      const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: D.showState(k) })); return tr;
+    });
+    return make('tbody', {}, groupHead(g, rows, own ? 2 : 3), ...rows);
+  });
+  return table(own ? ['Variable', 'State'] : ['Variable', f.level === 'county' ? 'County' : 'District', 'State'], groups, 'also groups');
 }
 const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` });
 function about(f, link = 'View or print the fact sheet') {
