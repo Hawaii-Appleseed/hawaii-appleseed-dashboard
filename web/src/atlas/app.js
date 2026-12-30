@@ -120,6 +120,7 @@ export async function start(root) {
     if (import.meta.env.DEV) window.__atlas = { st, D };
   } catch (e) { console.error(e); st = null; $('wait').hidden = false; $('wait').textContent = 'The map could not start in this browser. The numbers still work.'; }
   if (asked.get('tab') === 'data') openTab('data', config);
+  warmSearch();
 }
 function fail(e) { console.error('Dashboard data failed to load:', e); $('wait').hidden = false; $('wait').textContent = 'The data did not load. Check your connection and reload the page.'; }
 
@@ -640,30 +641,39 @@ async function findZip(zip, pools) {
   const at = (lvl) => z[lvl].map(([d, share]) => ({ f: pools[lvl].find((f) => f.d === d), hit: pools[lvl].find((f) => f.d === d)?.name, note: z[lvl].length > 1 ? `About ${share}% of ${zip}` : `All of ${zip}` })).filter((x) => x.f);
   return [['House districts', at('house')], ['Senate districts', at('senate')], ['County', pools.county.filter((f) => z.county.some((c) => D.isleOf(c) === f.isle)).map((f) => ({ f, hit: f.name }))]];
 }
+let turn = 0; // the latest search; an older one still loading must not show
+// Everything search looks through. Fetched once the map is up, so the first
+// search doesn't wait for it.
+const PLACES = ['county', 'house', 'senate'];
+const warmSearch = () => Promise.allSettled([...PLACES.map((l) => D.loadAreas(l)), D.loadZips()]);
 async function search() {
-  const typed = () => plain($('find').value.trim()); const q = typed(); if (!q) return offerPlace();
-  const pools = { county: [], house: [], senate: [] }; await Promise.all(Object.keys(pools).map(async (l) => { try { pools[l] = await D.loadAreas(l); } catch { /* the rest can still be found */ } }));
+  const q = plain($('find').value.trim()); if (!q) return offerPlace();
+  const mine = ++turn; found = []; at = -1; // Enter must not choose from the last list
+  const late = setTimeout(() => { if (turn === mine) { const m = findMeasures(q); showFound(m.length ? [['Measures', m]] : [], '', 'Looking for places'); } }, 150);
+  const pools = {}; let missing = false;
+  await Promise.all(PLACES.map(async (l) => { try { pools[l] = await D.loadAreas(l); } catch { pools[l] = []; missing = true; } }));
   const zip = /^\d{5}$/.test(q); let groups = [];
-  if (zip) { try { groups = await findZip(q, pools); } catch (e) { console.error(e); } if (typed() !== q) return; } else {
-    if (typed() !== q) return;
+  if (zip) { try { groups = await findZip(q, pools); } catch (e) { console.error(e); missing = true; } }
+  clearTimeout(late); if (turn !== mine) return;
+  if (!zip) {
     // Whichever kind matches best comes first; between equals, the level on the map.
     const kinds = [['Measures', findMeasures(q)], ['House districts', findPlaces(q, pools.house, 'house'), 'house'], ['Senate districts', findPlaces(q, pools.senate, 'senate'), 'senate'], ['Counties', q.length < 3 ? [] : findCounties(q, pools.county), 'county']];
     groups = kinds.filter(([, l]) => l.length).sort((a, b) => a[1][0].n - b[1][0].n || (b[2] === level()) - (a[2] === level()));
   }
   groups = groups.filter(([, l]) => l.length);
   if (!groups.length && /^(my |near|current|location)/.test(q)) return offerPlace();
-  showFound(groups, zip ? 'No districts found for that ZIP code. Try a neighborhood instead.' : /^\d{1,4}$/.test(q) ? 'Keep typing for a ZIP code, or try a district number.' : 'Nothing by that name. Try a neighborhood, ZIP code or legislator.');
+  showFound(groups, missing ? 'The places did not load. Check your connection and try again.' : zip ? 'No districts found for that ZIP code. Try a neighborhood instead.' : /^\d{1,4}$/.test(q) ? 'Keep typing for a ZIP code, or try a district number.' : 'Nothing by that name. Try a neighborhood, ZIP code or legislator.');
 }
-function showFound(groups, none) {
+function showFound(groups, none, more) {
   found = groups.flatMap(([, l]) => l); at = found.length && !found[0].here ? 0 : -1;
   let i = 0;
   const option = ({ f, k, hit, note, here }) => { const n = i++; return make('button', { type: 'button', id: `hit-${n}`, role: 'option', tabIndex: -1, onclick: () => choose(n) }, ...(here ? [icon(CROSS)] : []), make('span', {}, hit, ...(note ? [make('small', { textContent: note })] : [])), ...(here ? [] : [make('b', { textContent: k ? (D.isPoints(k) ? '' : D.showState(k)) : f.d ? `${D.LEVELS[f.level].button} ${f.d}` : '' })])); };
-  $('found').replaceChildren(...(found.length ? groups.map(([label, l]) => make('div', { role: 'group', ariaLabel: label || 'Find a place' }, ...(label ? [make('h4', { textContent: label, ariaHidden: 'true' })] : []), ...l.map(option))) : [make('p', { textContent: none })])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
+  $('found').replaceChildren(...(found.length ? groups.map(([label, l]) => make('div', { role: 'group', ariaLabel: label || 'Find a place' }, ...(label ? [make('h4', { textContent: label, ariaHidden: 'true' })] : []), ...l.map(option))) : none ? [make('p', { textContent: none })] : []), ...(more ? [make('p', { role: 'status', textContent: more })] : [])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
 }
 // With nothing typed yet, search offers the visitor's own district. The
 // location is matched to a district here in the browser and goes nowhere else.
 const canLocate = () => !!navigator.geolocation && isSecureContext && (document.permissionsPolicy || document.featurePolicy)?.allowsFeature('geolocation') !== false;
-function offerPlace() { if (canLocate()) showFound([['', [{ here: true, hit: 'Find my district', note: 'Uses your location. It stays on this device.' }]]]); else closeFound(); }
+function offerPlace() { turn++; if (canLocate()) showFound([['', [{ here: true, hit: 'Find my district', note: 'Uses your location. It stays on this device.' }]]]); else closeFound(); }
 function locate() {
   say('Finding your district', 60000);
   navigator.geolocation.getCurrentPosition(async ({ coords }) => {
@@ -674,7 +684,7 @@ function locate() {
   }, () => say('Your location isn’t available here. Try a neighborhood or ZIP code instead.'), { timeout: 15000, maximumAge: 600000 });
 }
 function light() { $('found').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === at)); if (i === at) b.scrollIntoView({ block: 'nearest' }); }); if (at >= 0) $('find').setAttribute('aria-activedescendant', `hit-${at}`); else $('find').removeAttribute('aria-activedescendant'); }
-function closeFound() { $('found').hidden = true; $('find').setAttribute('aria-expanded', 'false'); $('find').removeAttribute('aria-activedescendant'); at = -1; }
+function closeFound() { turn++; $('found').hidden = true; $('find').setAttribute('aria-expanded', 'false'); $('find').removeAttribute('aria-activedescendant'); at = -1; }
 async function choose(i) {
   const hit = found[i]; if (!hit) return; $('find').value = ''; closeFound(); $('find').blur();
   if (hit.k) { setState({ selectedVariable: hit.k }); if (!wide.matches) scrollTo(0, 0); return; }
@@ -721,7 +731,7 @@ function bind() {
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input,textarea,select') && $('tab-data').hidden) { e.preventDefault(); $('find').focus(); return; }
     if (e.key !== 'Escape') return;
-    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('sharemenu').hidden) { openShare(false); $('share').focus(); } else if (!$('found').hidden) closeFound(); else if (isFull()) showFull(false); else if (picked) pick(null);
+    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('sharemenu').hidden) { openShare(false); $('share').focus(); } else if (!$('found').hidden) { e.preventDefault(); closeFound(); } else if (isFull()) showFull(false); else if (picked) pick(null);
   });
   wide.addEventListener('change', () => { st?.setCooperative(embedded || !wide.matches); });
   let size = ''; let wait = 0;
