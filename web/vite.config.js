@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => ({
       input: {
         main: resolve(__dirname, 'index.html'),
         factsheet: resolve(__dirname, 'factsheet.html'),
+        legislator: resolve(__dirname, 'legislator.html'),
         analysis: resolve(__dirname, 'data-analysis.html'),
       },
     },

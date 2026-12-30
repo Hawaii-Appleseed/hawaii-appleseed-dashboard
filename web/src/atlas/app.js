@@ -336,11 +336,12 @@ const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.pla
 function about(f, link = 'View or print the fact sheet') {
   const kids = []; const url = `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
   if (f.rep) kids.push(make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`));
-  kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: link })); return kids;
+  kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: link }));
+  if (f.rep) kids.push(make('a', { className: 'link sum', href: summaryUrl(f), target: '_blank', rel: 'noopener', textContent: 'Legislator summary' })); return kids;
 }
 function card(f) {
   const kids = f.level === 'state' ? [make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' }))]
-    : [make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })), ...about(f).flatMap((n) => (n.matches('a') && f.places ? [covers(f), n] : [n]))];
+    : [make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })), ...about(f).flatMap((n) => (n.matches('a:not(.sum)') && f.places ? [covers(f), n] : [n]))];
   kids.push(figures(f), source());
   return [make('div', { className: 'card' }, ...kids)];
 }
@@ -632,8 +633,12 @@ function findMeasures(q) {
 function findPlaces(q, pool, lvl) {
   const no = q.match(/^(house|hd|senate|sd|district)\s*(?:district)?\s*0*(\d+)$/); if (no && no[1] !== 'district' && (/^h/.test(no[1]) ? 'house' : 'senate') !== lvl) return [];
   const want = no ? no[2] : q;
-  return pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/), ...(f.rep ? [`${D.LEVELS[lvl].rep} ${f.rep.name}`] : [])]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = Math.min(score(bare, q), score(bare.replace(/^(Rep|Sen)\. /, ''), q)); if (n < best[0]) best = [n, bare]; } if (String(f.d) === want) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 5);
+  return pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/)]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = score(bare, q); if (n < best[0]) best = [n, bare]; } if (String(f.d) === want) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 5);
 }
+// A legislator opens their district's one-page summary, with the district on the map behind it.
+const repOf = (f) => `${D.LEVELS[f.level].rep} ${f.rep.name}`;
+const summaryUrl = (f) => `${import.meta.env.BASE_URL}legislator.html?${f.level}=${f.d}`;
+const findReps = (q, list) => (q.length < 2 ? [] : list.filter((f) => f.rep).map((f) => ({ f, rep: true, hit: repOf(f), note: 'One-page summary', n: Math.min(score(f.rep.name, q), q.includes(' ') ? score(repOf(f), q) : 9) })).filter((x) => x.n < 2).sort((a, b) => a.n - b.n).slice(0, 5));
 const findCounties = (q, pool) => pool.map((f) => ({ f, hit: f.name, n: Math.min(...[f.name, ...D.COUNTY_ALSO[f.isle]].map((t) => score(t, q))) })).filter((x) => x.n < 2);
 // Every district a ZIP code reaches, with the share of its residents in each.
 async function findZip(zip, pools) {
@@ -657,7 +662,7 @@ async function search() {
   clearTimeout(late); if (turn !== mine) return;
   if (!zip) {
     // Whichever kind matches best comes first; between equals, the level on the map.
-    const kinds = [['Measures', findMeasures(q)], ['House districts', findPlaces(q, pools.house, 'house'), 'house'], ['Senate districts', findPlaces(q, pools.senate, 'senate'), 'senate'], ['Counties', q.length < 3 ? [] : findCounties(q, pools.county), 'county']];
+    const kinds = [['Legislators', findReps(q, [...pools.house, ...pools.senate])], ['Measures', findMeasures(q)], ['House districts', findPlaces(q, pools.house, 'house'), 'house'], ['Senate districts', findPlaces(q, pools.senate, 'senate'), 'senate'], ['Counties', q.length < 3 ? [] : findCounties(q, pools.county), 'county']];
     groups = kinds.filter(([, l]) => l.length).sort((a, b) => a[1][0].n - b[1][0].n || (b[2] === level()) - (a[2] === level()));
   }
   groups = groups.filter(([, l]) => l.length);
@@ -689,6 +694,7 @@ async function choose(i) {
   const hit = found[i]; if (!hit) return; $('find').value = ''; closeFound(); $('find').blur();
   if (hit.k) { setState({ selectedVariable: hit.k }); if (!wide.matches) scrollTo(0, 0); return; }
   if (hit.here) { locate(); return; }
+  if (hit.rep) window.open(summaryUrl(hit.f), '_blank', 'noopener');
   await openArea(hit.f);
 }
 async function openArea(a) {
