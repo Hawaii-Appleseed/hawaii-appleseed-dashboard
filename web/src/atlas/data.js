@@ -74,6 +74,25 @@ function area(f, id, level) {
   return { type: 'Feature', id, geometry: f.geometry, properties, level, d, isle, rep, places, title, name: placeNames[level]?.[d] || (places ? shortPlaces(places) : title) };
 }
 
+// ── Finding an area ────────────────────────────────────────────────────────
+
+// ZIP code → its districts and county (scripts/build_static/05_build_zips.py).
+export const loadZips = () => fetchJson('/data/zips.json');
+export const isleOf = (county) => ISLE[county.toUpperCase()];
+// What people call a county besides its own name.
+export const COUNTY_ALSO = { oahu: ['Oʻahu', 'Honolulu'], kauai: ['Kauaʻi', 'Niʻihau'], maui: ['Maui', 'Molokaʻi', 'Lānaʻi'], hawaii: ['Hawaiʻi Island', 'Big Island'] };
+// The area under a point. The outlines are simplified, so a point just past
+// the shore (within about a kilometer) takes the nearest one.
+export function areaAt(list, x, y) {
+  const inside = (r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+  let near = null; let gap = 0.01;
+  for (const f of list) for (const [out, ...holes] of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) {
+    if (inside(out) && !holes.some(inside)) return f;
+    for (const [a, b] of out) { const d = Math.hypot(a - x, b - y); if (d < gap) { gap = d; near = f; } }
+  }
+  return near;
+}
+
 // The point inside the area's biggest piece that is farthest from its edge,
 // where a bar or a ring can stand.
 function middle(g) {

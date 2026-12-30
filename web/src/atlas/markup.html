@@ -18,12 +18,20 @@
       <button type="button" data-tab="map" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>Map</button><button type="button" data-tab="data" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3h4v18h-4zM10 8h4v13h-4zM2 13h4v8H2z"/></svg>Data</button>
     </div>
     <div class="tools">
-      <div class="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg><input id="find" type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" placeholder="Search" aria-label="Search measures, neighborhoods, districts and legislators" autocomplete="off" spellcheck="false"><div class="menu" id="found" role="listbox" aria-label="Search results" hidden></div></div>
-      <div class="opts"><button type="button" class="tool" id="options" aria-expanded="false" aria-controls="optmenu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Options</button>
+      <div class="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg><input id="find" type="search" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" placeholder="Search" aria-label="Search measures, neighborhoods, ZIP codes, counties, districts and legislators" autocomplete="off" spellcheck="false"><div class="menu" id="found" role="listbox" aria-label="Search results" hidden></div></div>
+      <div class="opts"><button type="button" class="tool" id="options" aria-expanded="false" aria-controls="optmenu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg><span>Options</span></button>
         <div class="menu optmenu" id="optmenu" role="group" aria-label="Map options" hidden>
           <label class="sw"><span>Flag uncertain estimates<small id="shakyHelp"></small></span><input type="checkbox" role="switch" id="shaky"></label>
           <label class="sw"><span>Show millionaires<small>People on Wealth-X’s list, by town</small></span><input type="checkbox" role="switch" id="rich"></label>
           <div class="ramps" id="ramps" role="radiogroup" aria-label="Map colors"></div>
+        </div>
+      </div>
+      <div class="share"><button type="button" class="tool" id="share" aria-expanded="false" aria-controls="sharemenu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12"/></svg><span>Share</span></button>
+        <div class="menu sharemenu" id="sharemenu" role="group" aria-label="Share" hidden>
+          <button type="button" id="copyLink"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1"/></svg><span id="copySaid" aria-live="polite">Copy link</span></button>
+          <input id="linkBox" readonly aria-label="Link to this view" hidden>
+          <button type="button" id="saveImage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v12M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg><span aria-live="polite">Save as image</span></button>
+          <a id="openFull2" target="_blank" rel="noopener" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg><span>Open full page</span></a>
         </div>
       </div>
       <a class="tool" id="openFull" target="_blank" rel="noopener" hidden>Open full page</a>

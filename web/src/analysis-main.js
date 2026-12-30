@@ -21,17 +21,21 @@ let refreshId = 0; // the latest refreshChart call; older ones drop their result
 // map. (The standalone data-analysis.html page has no map and reads ?layer=
 // and ?var= instead.)
 let linkedToMap = false;
+// From the map: areas(level), each area with its place name, and picked().
+let map = null;
+let shownPick = null;
 
 // Called every time the dashboard's Data tab opens.
-export async function initAnalysis(sharedConfig) {
+export async function initAnalysis(sharedConfig, fromMap = null) {
   linkedToMap = true;
+  map = fromMap;
   config = config || sharedConfig || await loadConfig();
   const s = getState();
   const layer = LAYERS.some((l) => l.key === s.activeLayer) ? s.activeLayer : activeLayer;
   // Map-only variables (the Millionaires markers) have no Data view, so keep
   // the tab's own pick for those, without touching the map's.
   const variable = isChartable(s.selectedVariable) ? s.selectedVariable : activeVar;
-  const changed = layer !== activeLayer || variable !== activeVar;
+  const changed = layer !== activeLayer || variable !== activeVar || (map?.picked() || null) !== shownPick;
   activeLayer = layer;
   activeVar = variable;
   if (!initialized) {
@@ -149,9 +153,10 @@ async function refreshChart() {
   document.querySelector('.da-caption')?.remove();
 
   try {
-    const [geojson, stateGeojson] = await Promise.all([
+    const [geojson, stateGeojson, areas] = await Promise.all([
       loadLayer(activeLayer),
       activeLayer !== 'state' ? loadLayer('state') : Promise.resolve(null),
+      map ? map.areas(activeLayer) : [],
     ]);
     if (id !== refreshId) return; // a newer pick is already loading
 
@@ -159,6 +164,12 @@ async function refreshChart() {
     const layerLabel = LAYERS.find((l) => l.key === activeLayer)?.label || activeLayer;
 
     if (chartEl) chartEl.innerHTML = '';
+    // Place names as on the map, by GEOID, and the area picked there.
+    shownPick = map?.picked() || null;
+    const places = {
+      name: new Map(areas.filter((a) => a.d && a.name !== a.title).map((a) => [a.properties.GEOID, a.name])),
+      picked: shownPick?.level === activeLayer ? shownPick.properties.GEOID : null,
+    };
 
     renderChart(
       'da-chart',
@@ -168,9 +179,10 @@ async function refreshChart() {
       varMeta,
       layerLabel,
       stateGeojson?.features || null,
+      places,
     );
 
-    renderFullTable('da-full-table', geojson.features, config.variables, activeLayer);
+    renderFullTable('da-full-table', geojson.features, config.variables, activeLayer, places);
   } catch (err) {
     console.error('Analysis error:', err);
     if (chartEl) chartEl.innerHTML = `<p class="da-error">Error: ${escapeHtml(err.message)}</p>`;

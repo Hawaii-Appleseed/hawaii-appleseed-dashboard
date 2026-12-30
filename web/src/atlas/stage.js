@@ -78,7 +78,7 @@ export async function createStage(el, opts) {
   const raster = (name, maxzoom, bounds = SEA) => ({ type: 'raster', tiles: [`pack://${name}/{z}/{x}/{y}`], tileSize: 256, minzoom: name.startsWith('ocean') ? 5 : 6, maxzoom, bounds });
 
   const map = new maplibregl.Map({
-    container: el, attributionControl: false, maxPitch: 72, minZoom: 5, maxZoom: 13, fadeDuration: 0, antialias: true,
+    container: el, attributionControl: false, ...(opts.still ? { interactive: false, pixelRatio: 2 } : {}), maxPitch: 72, minZoom: 5, maxZoom: 13, fadeDuration: 0, antialias: true,
     cooperativeGestures: opts.cooperative,
     locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Hold Ctrl to zoom with the wheel', 'CooperativeGesturesHandler.MacHelpText': 'Hold ⌘ to zoom with the wheel', 'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map', 'Map.Title': 'Map of Hawaiʻi' },
     style: {
@@ -233,7 +233,7 @@ export async function createStage(el, opts) {
     map, S, ISLANDS, anchor, at, outline, poles, inRing, hover,
     // Every area at a level, and how to color it: { cuts, colors }.
     setAreas(level, list) {
-      hover(null); mark(S.picked, { picked: false }); S.picked = null; map.removeFeatureState({ source: 'areas' }); map.removeFeatureState({ source: 'bars' });
+      hover(null); mark(S.picked, { picked: false }); S.picked = null; S.also = null; map.removeFeatureState({ source: 'areas' }); map.removeFeatureState({ source: 'bars' });
       S.level = level; feats = list;
       polys = feats.map((f) => { const g = f.geometry; const parts = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; const b = [1e9, 1e9, -1e9, -1e9]; for (const q of parts) for (const [x, y] of q[0]) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return { f, list: parts, b }; });
       map.getSource('areas').setData(fc(feats.map(({ type, id, geometry, properties }) => ({ type, id, geometry, properties }))));
@@ -255,6 +255,10 @@ export async function createStage(el, opts) {
       colors(); camera(ms);
     },
     pick(f) { mark(S.picked, { picked: false }); S.picked = f || null; mark(S.picked, { picked: true }); opts.onPick(S.picked); },
+    // A second area, outlined like the picked one while the two are compared.
+    also(f) { if (S.also === (f || null)) return; if (S.also !== S.picked) mark(S.also, { picked: false }); S.also = f || null; mark(S.also, { picked: true }); },
+    // The map as it stands, as a picture. The canvas can only be read while it draws.
+    still() { return new Promise((ok) => { map.once('render', () => { const c = document.createElement('canvas'); const g = map.getCanvas(); c.width = g.width; c.height = g.height; c.getContext('2d').drawImage(g, 0, 0); ok(c); }); map.triggerRepaint(); }); },
     zoom(by) { map.easeTo({ zoom: map.getZoom() + by, duration: calm() ? 0 : 300 }); },
     refit(ms = 0) { map.resize(); resize(); if (S.paint) drawBars(); camera(ms); },
     setCooperative(on) { map.cooperativeGestures[on ? 'enable' : 'disable'](); },

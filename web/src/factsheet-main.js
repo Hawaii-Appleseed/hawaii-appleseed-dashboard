@@ -1,4 +1,5 @@
-import { fetchJson } from './data/loader.js';
+import { fetchJson, loadRepData } from './data/loader.js';
+import placeNames from './atlas/placeNames.json';
 import { buildGeoData } from './factsheet/formatters.js';
 import { generateFactSheetHTML } from './factsheet/template.js';
 
@@ -25,9 +26,10 @@ async function main() {
   }
 
   try {
-    const [geojson, stateSummary] = await Promise.all([
+    const [geojson, stateSummary, reps] = await Promise.all([
       fetchJson(`/data/${level}.geojson`),
       fetchJson('/data/state_summary.json').catch(() => ({})),
+      loadRepData().catch(() => ({})),
     ]);
 
     const feature = geojson.features.find(
@@ -40,6 +42,12 @@ async function main() {
     }
 
     const geo = buildGeoData(feature.properties, stateSummary);
+    // Who represents a district and what it covers, as on the map.
+    const d = feature.properties.house_id || feature.properties.senate_id;
+    const rep = d ? reps[`${level}_${d}`] : null;
+    geo.places = placeNames[level]?.[d] || '';
+    geo.rep = rep ? `${level === 'house' ? 'Rep.' : 'Sen.'} ${rep.name} (${rep.party})` : '';
+    geo.covers = rep?.areas || '';
     document.title = `Fact Sheet: ${geo.name}`;
     root.innerHTML = generateFactSheetHTML(geo);
   } catch (err) {

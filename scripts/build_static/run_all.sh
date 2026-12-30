@@ -22,4 +22,7 @@ echo "==> 03_build_state_summary"
 echo "==> 04_build_rep_data"
 "$PY" scripts/build_static/04_build_rep_data.py
 
+echo "==> 05_build_zips"
+"$PY" scripts/build_static/05_build_zips.py
+
 echo "==> done"

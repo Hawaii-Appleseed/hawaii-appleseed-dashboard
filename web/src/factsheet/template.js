@@ -3,7 +3,6 @@ function esc(s) {
 }
 
 const ICONS = {
-  bulb: `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M9 14a4 4 0 1 1 6 0c-.6.7-1 1.6-1 2.5V18h-4v-1.5c0-.9-.4-1.8-1-2.5z"/></svg>`,
   dollar: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
   utensils: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 22V11"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Z"/></svg>`,
   bus: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6v6"/><path d="M16 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>`,
@@ -35,20 +34,20 @@ export function generateFactSheetHTML(geo) {
   return `
     <div class="fact-sheet-container">
       <div class="fs-header">
-        <img src="${import.meta.env.BASE_URL}assets/logo.png" class="fs-logo" alt="Hawaii Appleseed" onerror="this.style.display='none'">
         <div class="fs-header-text">
-          <div class="fs-kicker">Fact Sheet</div>
-          <h1 class="fs-header-title">${esc(geo.name)}</h1>
+          <div class="fs-kicker">${geo.places ? esc(geo.name) : 'Fact sheet'}${geo.rep ? `, ${esc(geo.rep)}` : ''}</div>
+          <h1 class="fs-header-title">${esc(geo.places || geo.name)}</h1>
+          ${geo.covers ? `<p class="fs-covers">Covers ${esc(geo.covers.replace(/^P(?=ortions? of)/, 'p'))}.</p>` : ''}
         </div>
         <button class="fs-print-btn" onclick="window.print()">${ICONS.download}<span>Save PDF</span></button>
       </div>
 
       <div class="fs-main">
         <div class="fs-did-you-know">
-          <div class="fs-did-you-know-icon">${ICONS.bulb}</div>
+          <strong class="fs-dyk-rate">${esc(geo.aliceRate)}</strong>
           <div>
             <h3>Did you know?</h3>
-            <p><strong class="fs-dyk-fraction">${esc(sentenceCase(geo.aliceFraction))}</strong><span class="fs-dyk-rate">${esc(geo.aliceRate)}</span><span class="fs-dyk-context">are employed, yet struggling to make ends meet.</span></p>
+            <p><strong class="fs-dyk-fraction">${esc(sentenceCase(geo.aliceFraction))}</strong> are employed, yet struggling to make ends meet.</p>
           </div>
         </div>
 
@@ -82,7 +81,7 @@ export function generateFactSheetHTML(geo) {
             </ul>
             <h4>State Earned Income Tax Credit</h4>
             <ul>
-              <li>Hawaii's state EITC, 40% of the federal credit, adds an estimated <span class="fs-hi">${esc(geo.stateEitcAvg)}</span> on average for working families.</li>
+              <li>Hawaiʻi’s state EITC, 40% of the federal credit, adds an estimated <span class="fs-hi">${esc(geo.stateEitcAvg)}</span> on average for working families.</li>
             </ul>
           </div>
 
@@ -124,11 +123,8 @@ export function generateFactSheetHTML(geo) {
       </div>
 
       <div class="fs-footer">
-        <div class="fs-footer-brand">
-          <img src="${import.meta.env.BASE_URL}assets/logo.png" alt="" onerror="this.style.display='none'" style="height:28px">
-          <span>HAWAIʻI APPLESEED<br><small>CENTER FOR LAW &amp; ECONOMIC JUSTICE</small></span>
-        </div>
-        <div class="fs-footer-url">www.hiappleseed.org/data-dashboard</div>
+        <img src="${import.meta.env.BASE_URL}assets/logo.png" class="fs-logo" alt="Hawaiʻi Appleseed Center for Law &amp; Economic Justice">
+        <div class="fs-footer-url">hiappleseed.org/data-dashboard</div>
       </div>
     </div>`;
 }

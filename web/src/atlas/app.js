@@ -6,10 +6,11 @@ import './style.css';
 import markup from './markup.html?raw';
 import { loadConfig, loadRepData } from '../data/loader.js';
 import { getState, setState, subscribe } from '../state/store.js';
-import { readFromUrl, writeToUrl } from '../state/urlSync.js';
+import { readFromUrl, stateParams } from '../state/urlSync.js';
 import { isEmbedded } from '../embed.js';
 import * as D from './data.js';
 import { createStage, loadHeights, COLORS } from './stage.js';
+import { saveImage } from './picture.js';
 import { MILLIONAIRE_TIERS } from '../config/millionaireTiers.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +30,8 @@ const RAMP_NAMES = { clay: 'Clay', sea: 'Blue', green: 'Green', red: 'Red', purp
 let F = [];                 // areas at the level on the map
 let towns = null;           // town circles, once wanted
 let st = null;              // the map
-let picked = null; let hot = null; let view = 'flat'; let isle = 'state';
+let picked = null; let versus = null; let hot = null; // versus: the area the picked one is set against, else the state
+let view = 'flat'; let isle = 'state';
 let high = true; let all = false;
 let marks = []; let dots = [];
 let embedded = false;
@@ -101,19 +103,23 @@ export async function start(root) {
 
   setState({ activeLayer: 'house', colorScheme: 'clay' });
   readFromUrl({ activeLayer: Object.keys(D.LEVELS), colorScheme: Object.keys(RAMPS), selectedVariable: D.menuKeys(), compareVariable: D.menuKeys().filter(D.canCompare) });
+  const asked = readLink();
   buildMenus(); drawControls();
   try { F = await D.loadAreas(level()); } catch (e) { return fail(e); }
+  const first = fromLink(asked); ready = true;
   now = paint(); drawAll();
 
   subscribe(onState);
-  writeToUrl();
+  // A link pasted over this page's own opens like a fresh visit.
+  addEventListener('hashchange', () => location.reload());
   document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => openTab(b.dataset.tab, config); });
   try {
-    st = await createStage($('map'), { padding, cooperative: embedded || !wide.matches, onHover, onPick: (f) => { if (f !== picked) pick(f, true); }, onFrame: drawMarks });
+    st = await createStage($('map'), { island: isle, padding, cooperative: embedded || !wide.matches, onHover, onPick: (f) => { if (f !== picked) pick(f, true); }, onFrame: drawMarks });
     st.map.on('idle', settle); st.map.on('movestart', (e) => { if (e.originalEvent) roamed = true; });
-    st.setAreas(level(), F); await syncMap(); st.setView('flat', 0); $('wait').hidden = true; if (picked) st.pick(picked); setMarks();
+    st.setAreas(level(), F); await syncMap(); await go(first, isle, 0); $('wait').hidden = true; if (picked) st.pick(picked); if (versus) st.also(versus); setMarks();
     if (import.meta.env.DEV) window.__atlas = { st, D };
   } catch (e) { console.error(e); st = null; $('wait').hidden = false; $('wait').textContent = 'The map could not start in this browser. The numbers still work.'; }
+  if (asked.get('tab') === 'data') openTab('data', config);
 }
 function fail(e) { console.error('Dashboard data failed to load:', e); $('wait').hidden = false; $('wait').textContent = 'The data did not load. Check your connection and reload the page.'; }
 
@@ -124,11 +130,11 @@ async function onState(s, changed) {
     const want = s.activeLayer; let next;
     try { next = await D.loadAreas(want); } catch (e) { console.error(e); if (level() === want) setState({ activeLayer: F[0]?.level || 'house' }); return; }
     if (level() !== want) return; // a newer pick is on its way
-    F = next; picked = null; all = false; hot = null; if (want === 'state' && view === 'bars') view = 'flat';
+    F = next; picked = null; versus = null; all = false; hot = null; if (want === 'state' && view === 'bars') view = 'flat';
     st?.setAreas(want, F); if (st) st.setView(view, st.S.view === view ? 0 : 900);
   }
   if ('selectedVariable' in changed && s.compareVariable === s.selectedVariable) setState({ compareVariable: null });
-  now = paint(); drawAll(); writeToUrl(); await syncMap(); setMarks();
+  now = paint(); drawAll(); await syncMap(); setMarks();
 }
 
 // Everything the map shows, from the state.
@@ -143,11 +149,16 @@ async function syncMap() {
 }
 
 function pick(f, fromMap) {
-  picked = f || null; $('tip').hidden = true;
+  picked = f || null; if (versus && (!f || f === versus)) { versus = null; st?.also(null); } $('tip').hidden = true;
   arrange(); if (f && f.level !== 'state' && f.isle !== isle && isle !== 'state') go(view, f.isle);
   else if (f && isle === 'state' && (f.level === 'house' || f.level === 'senate')) go(view, f.isle);
   if (!fromMap && st && st.S.picked !== picked) st.pick(picked);
   drawAll(); if (fromMap && f) $('col').scrollTop = 0; setMarks();
+}
+// Set the picked area against another at its level, or the state again (null).
+function against(f) {
+  versus = f || null; st?.also(versus); if (f && isle !== 'state' && f.isle !== isle) go(view, 'state');
+  drawAll(); setMarks(); $('versus')?.focus({ preventScroll: true });
 }
 // The clear part of the map changed: fit the island to it again, unless the
 // visitor has moved the map, then only slide a covered area into view.
@@ -167,7 +178,49 @@ async function go(v, i, ms) {
   view = v; isle = i; roamed = false; if (st) { st.S.island = i; st.setView(v, ms); } drawControls(); setMarks();
 }
 let sayTimer = 0;
-function say(text) { const w = $('wait'); w.textContent = text; w.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(() => { w.hidden = true; }, 5000); }
+function say(text, ms = 5000) { const w = $('wait'); w.textContent = text; w.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(() => { w.hidden = true; }, ms); }
+
+// ── Links ──────────────────────────────────────────────────────────────────
+// The address holds what is on screen, so a reload or a copied link opens it:
+//   var, layer, scheme, overlay, rel   as in state/urlSync.js
+//   area, with                         a district number, or a county's island
+//   isle, view, list, tab              where the map is, how it is drawn, which page
+let ready = false; let tabNow = 'map';
+const codeOf = (f) => String(f.d || f.isle);
+function linkHash() {
+  const s = getState(); const p = stateParams();
+  if (s.selectedVariable !== 'alice_rate' || /[?&]var=/.test(location.search)) p.set('var', s.selectedVariable);
+  if (picked && picked.level !== 'state') p.set('area', codeOf(picked)); if (versus) p.set('with', codeOf(versus));
+  if (isle !== 'state') p.set('isle', isle); if (view !== 'flat') p.set('view', view); if (isFull()) p.set('list', '1'); if (tabNow === 'data') p.set('tab', 'data');
+  return `#${p.toString().replace(/%2C/g, ',')}`;
+}
+const fullLink = () => `${location.origin}${location.pathname}${linkHash()}`;
+// In a frame the address keeps to what it always held: the Millionaire Report
+// embed is told apart by its `var`, so a frame must never gain one.
+function keepLink() {
+  if (!ready) return; $('openFull').href = $('openFull2').href = fullLink();
+  const hash = embedded ? `#${stateParams().toString().replace(/%2C/g, ',')}` : linkHash(); if (location.hash !== hash) history.replaceState(null, '', hash);
+}
+const readLink = () => new URLSearchParams(`${location.hash.slice(1)}&${location.search.slice(1)}`);
+function fromLink(p) {
+  const find = (key) => (level() === 'state' || !p.get(key) ? null : F.find((f) => codeOf(f) === p.get(key)) || null);
+  if (byTown()) return p.get('view') === 'bars' ? 'bars' : 'flat';
+  picked = find('area'); versus = picked && find('with') !== picked ? find('with') : null; full = !!picked && p.get('list') === '1';
+  if (document.querySelector(`[data-isle="${CSS.escape(p.get('isle') || '')}"]`)) isle = p.get('isle'); else if (picked && picked.level !== 'county' && (!versus || versus.isle === picked.isle)) isle = picked.isle;
+  const v = p.get('view'); return v === 'terrain' || (v === 'bars' && level() !== 'state') ? v : 'flat';
+}
+const openShare = (on) => { $('sharemenu').hidden = !on; $('share').setAttribute('aria-expanded', String(on)); if (on) { $('copySaid').textContent = 'Copy link'; $('linkBox').hidden = true; } };
+async function copyLink() {
+  const url = fullLink(); let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch { /* a frame may not be allowed to; copy the older way */ }
+  if (!ok) { const box = $('linkBox'); box.hidden = false; box.value = url; box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch { /* left selected, to copy by hand */ } if (ok) { box.hidden = true; $('copyLink').focus(); } }
+  $('copySaid').textContent = ok ? 'Link copied' : 'Copy the link below';
+}
+async function picture() {
+  const b = $('saveImage'); const said = b.lastElementChild; if (b.disabled) return; b.disabled = true; said.textContent = 'Making the image';
+  try { await saveImage({ level: level(), areas: F, list: list(), towns, only: byTown(), over: !byTown() && getState().showMillionaires, picked, versus, isle, view, now, state: getState(), url: 'hiappleseed.org/data-dashboard' }); said.textContent = 'Image saved'; } catch (e) { console.error(e); said.textContent = 'The image could not be made'; }
+  b.disabled = false; setTimeout(() => { said.textContent = 'Save as image'; }, 4000);
+}
 
 // ── Text column ────────────────────────────────────────────────────────────
 
@@ -267,11 +320,16 @@ function figures(f) {
   const groups = sets.map((g) => {
     const rows = g.keys.map((k) => {
       const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k); if (name.dataset) name.dataset.k = k;
-      const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: D.showState(k) })); return tr;
+      const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: versus ? D.showArea(k, versus) : D.showState(k) })); return tr;
     });
     return make('tbody', {}, groupHead(g, rows, own ? 2 : 3), ...rows);
   });
-  return table(own ? ['Variable', 'State'] : ['Variable', f.level === 'county' ? 'County' : 'District', 'State'], groups, 'also groups');
+  const short = (a) => (a.d ? `District ${a.d}` : a.title.replace(/ County$/, ''));
+  const list = table(own ? ['Variable', 'State'] : ['Variable', versus ? short(f) : f.level === 'county' ? 'County' : 'District', versus ? short(versus) : 'State'], groups, `also groups${versus ? ' two' : ''}`);
+  if (own) return list;
+  // What the last column shows: the state, or another area at the same level.
+  const sel = make('select', { id: 'versus', onchange: (e) => against(F.find((a) => String(a.id) === e.target.value)) }, make('option', { value: '', textContent: 'the state' }), ...F.filter((a) => a !== f).sort((a, b) => a.d - b.d).map((a) => make('option', { value: a.id, textContent: a.d ? `${a.d}: ${a.name}` : a.name, selected: a === versus })));
+  const box = document.createDocumentFragment(); box.append(make('label', { className: 'versus' }, 'Compare with', sel), list); return box;
 }
 const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` });
 function about(f, link = 'View or print the fact sheet') {
@@ -328,7 +386,7 @@ function drawStrip() {
   svg.replaceChildren(...out, ...dots.map((d) => d.c));
   svg.setAttribute('aria-label', `${D.measureName(k)} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.show(k, lo)} to ${D.show(k, hi)}. State: ${D.showState(k)}.`); lightStrip();
 }
-function lightStrip() { for (const d of dots) { const on = d.f === hot || d.f === picked; d.c.setAttribute('r', on ? Math.max(8, d.r) : d.r); d.c.setAttribute('stroke-opacity', on ? 1 : 0.35); d.c.setAttribute('stroke-width', on ? 2.4 : 0.8); if (on) d.c.parentNode?.append(d.c); } }
+function lightStrip() { for (const d of dots) { const on = d.f === hot || d.f === picked || d.f === versus; d.c.setAttribute('r', on ? Math.max(8, d.r) : d.r); d.c.setAttribute('stroke-opacity', on ? 1 : 0.35); d.c.setAttribute('stroke-width', on ? 2.4 : 0.8); if (on) d.c.parentNode?.append(d.c); } }
 const nearest = (e) => { const b = $('strip').getBoundingClientRect(); const px = e.clientX - b.left, py = e.clientY - b.top; let best = null, bd = 26; for (const d of dots) { const q = Math.hypot(d.cx - px, d.cy - py); if (q < bd) { bd = q; best = d; } } return best?.f || null; };
 
 function drawKey() {
@@ -344,7 +402,7 @@ function drawKey() {
 function setMarks() {
   if (!st) return; const only = byTown(); const s = getState(); const k = M(); let use;
   const here = list().filter((f) => isle === 'state' || f.isle === isle);
-  if (picked && !only) use = [[picked, '']]; else if (level() === 'state' && !only) use = [];
+  if (picked && !only) use = [[picked, ''], ...(versus ? [[versus, '']] : [])]; else if (level() === 'state' && !only) use = [];
   else { const o = sorted(here); use = o.length ? [[o[0], o.length > 1 ? (only ? 'Most ' : 'Highest ') : '']] : []; if (o.length > 1 && !only && $('mapbox').clientWidth >= 560) use.push([o.at(-1), 'Lowest ']); }
   const second = !only && view === 'bars' ? s.compareVariable : null;
   marks.forEach((m) => m.el.remove());
@@ -410,7 +468,7 @@ function drawControls() {
   const sel = $('second'); if (sel.options.length) { sel.options[0].textContent = bars ? 'same as color' : 'nothing'; sel.value = s.compareVariable || ''; for (const o of sel.options) o.disabled = !!o.value && o.value === s.selectedVariable; }
   $('shaky').checked = s.showReliability; const acs = D.hasMoe(s.selectedVariable); $('shakyHelp').textContent = acs ? 'Hatches areas where the Census estimate is rough' : 'Only for Census estimates'; $('rich').checked = s.showMillionaires || byTown();
   document.querySelectorAll('[data-ramp]').forEach((b) => { const on = b.dataset.ramp === (RAMPS[s.colorScheme] ? s.colorScheme : 'clay'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-  const url = new URL(location.href); url.search = `?var=${encodeURIComponent(s.selectedVariable)}`; $('openFull').href = url.href; drawKey();
+  keepLink(); drawKey();
 }
 
 function buildMenus() {
@@ -560,6 +618,7 @@ const openOptions = (on) => { $('optmenu').hidden = !on; $('options').setAttribu
 // Search finds measures by name, then places among the districts on the map;
 // from State or Counties it looks through House districts and switches to them.
 let found = []; let at = -1;
+const CROSS = '<path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/>';
 const score = (text, q) => { const p = plain(text); return p.startsWith(q) ? 0 : p.split(/[\s-]/).some((w) => w.startsWith(q)) ? 1 : p.includes(q) ? 2 : 9; };
 // A measure also answers to its menu heading ("tax credit") and to the words of
 // its key ("rent burden"), ranked below a match on its name.
@@ -568,36 +627,75 @@ function findMeasures(q) {
   const also = (k) => `${Object.values(PARTS).flat().find(([, , keys]) => keys.includes(k))?.[0] || ''} ${k.replaceAll('_', ' ')}`;
   return D.menuKeys().map((k) => { const hit = D.measureName(k); const n = score(hit, q); return { k, hit, n: n < 9 ? n : plain(also(k)).includes(q) ? 3 : 9 }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n).slice(0, 8);
 }
+// "house 5", "hd5", "senate district 12" name one district outright.
 function findPlaces(q, pool, lvl) {
-  return pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/), ...(f.rep ? [`${D.LEVELS[lvl].rep} ${f.rep.name}`] : [])]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = Math.min(score(bare, q), score(bare.replace(/^(Rep|Sen)\. /, ''), q)); if (n < best[0]) best = [n, bare]; } if (String(f.d) === q) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 7);
+  const no = q.match(/^(house|hd|senate|sd|district)\s*(?:district)?\s*0*(\d+)$/); if (no && no[1] !== 'district' && (/^h/.test(no[1]) ? 'house' : 'senate') !== lvl) return [];
+  const want = no ? no[2] : q;
+  return pool.map((f) => { let best = [9, '']; for (const p of [...f.name.split(', '), ...f.places.split(/, (?:and )?/), ...(f.rep ? [`${D.LEVELS[lvl].rep} ${f.rep.name}`] : [])]) { const bare = p.replace(/^(a )?portions? of /i, ''); const n = Math.min(score(bare, q), score(bare.replace(/^(Rep|Sen)\. /, ''), q)); if (n < best[0]) best = [n, bare]; } if (String(f.d) === want) best = [-1, f.name]; return { f, hit: best[1], n: best[0] }; }).filter((x) => x.n < 9).sort((a, b) => a.n - b.n || a.f.d - b.f.d).slice(0, 5);
+}
+const findCounties = (q, pool) => pool.map((f) => ({ f, hit: f.name, n: Math.min(...[f.name, ...D.COUNTY_ALSO[f.isle]].map((t) => score(t, q))) })).filter((x) => x.n < 2);
+// Every district a ZIP code reaches, with the share of its residents in each.
+async function findZip(zip, pools) {
+  const z = (await D.loadZips())[zip]; if (!z) return [];
+  const at = (lvl) => z[lvl].map(([d, share]) => ({ f: pools[lvl].find((f) => f.d === d), hit: pools[lvl].find((f) => f.d === d)?.name, note: z[lvl].length > 1 ? `About ${share}% of ${zip}` : `All of ${zip}` })).filter((x) => x.f);
+  return [['House districts', at('house')], ['Senate districts', at('senate')], ['County', pools.county.filter((f) => z.county.some((c) => D.isleOf(c) === f.isle)).map((f) => ({ f, hit: f.name }))]];
 }
 async function search() {
-  const q = plain($('find').value.trim()); if (!q) return closeFound();
-  const lvl = level() === 'senate' ? 'senate' : 'house'; let pool = []; try { pool = await D.loadAreas(lvl); } catch { /* measures can still be found */ } if (plain($('find').value.trim()) !== q) return;
-  // Whichever kind matches better comes first.
-  const groups = [['Measures', findMeasures(q)], ['Places', findPlaces(q, pool, lvl)]].filter(([, l]) => l.length).sort((a, b) => a[1][0].n - b[1][0].n);
-  found = groups.flatMap(([, l]) => l); at = found.length ? 0 : -1;
+  const typed = () => plain($('find').value.trim()); const q = typed(); if (!q) return offerPlace();
+  const pools = { county: [], house: [], senate: [] }; await Promise.all(Object.keys(pools).map(async (l) => { try { pools[l] = await D.loadAreas(l); } catch { /* the rest can still be found */ } }));
+  const zip = /^\d{5}$/.test(q); let groups = [];
+  if (zip) { try { groups = await findZip(q, pools); } catch (e) { console.error(e); } if (typed() !== q) return; } else {
+    if (typed() !== q) return;
+    // Whichever kind matches best comes first; between equals, the level on the map.
+    const kinds = [['Measures', findMeasures(q)], ['House districts', findPlaces(q, pools.house, 'house'), 'house'], ['Senate districts', findPlaces(q, pools.senate, 'senate'), 'senate'], ['Counties', q.length < 3 ? [] : findCounties(q, pools.county), 'county']];
+    groups = kinds.filter(([, l]) => l.length).sort((a, b) => a[1][0].n - b[1][0].n || (b[2] === level()) - (a[2] === level()));
+  }
+  groups = groups.filter(([, l]) => l.length);
+  if (!groups.length && /^(my |near|current|location)/.test(q)) return offerPlace();
+  showFound(groups, zip ? 'No districts found for that ZIP code. Try a neighborhood instead.' : /^\d{1,4}$/.test(q) ? 'Keep typing for a ZIP code, or try a district number.' : 'Nothing by that name. Try a neighborhood, ZIP code or legislator.');
+}
+function showFound(groups, none) {
+  found = groups.flatMap(([, l]) => l); at = found.length && !found[0].here ? 0 : -1;
   let i = 0;
-  const option = ({ f, k, hit }) => { const n = i++; return make('button', { type: 'button', id: `hit-${n}`, role: 'option', tabIndex: -1, onclick: () => choose(n) }, make('span', { textContent: hit }), make('b', { textContent: k ? (D.isPoints(k) ? '' : D.showState(k)) : `District ${f.d}` })); };
-  $('found').replaceChildren(...(found.length ? groups.map(([label, l]) => make('div', { role: 'group', ariaLabel: label }, make('h4', { textContent: label, ariaHidden: 'true' }), ...l.map(option))) : [make('p', { textContent: 'No measure or place by that name.' })])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
+  const option = ({ f, k, hit, note, here }) => { const n = i++; return make('button', { type: 'button', id: `hit-${n}`, role: 'option', tabIndex: -1, onclick: () => choose(n) }, ...(here ? [icon(CROSS)] : []), make('span', {}, hit, ...(note ? [make('small', { textContent: note })] : [])), ...(here ? [] : [make('b', { textContent: k ? (D.isPoints(k) ? '' : D.showState(k)) : f.d ? `${D.LEVELS[f.level].button} ${f.d}` : '' })])); };
+  $('found').replaceChildren(...(found.length ? groups.map(([label, l]) => make('div', { role: 'group', ariaLabel: label || 'Find a place' }, ...(label ? [make('h4', { textContent: label, ariaHidden: 'true' })] : []), ...l.map(option))) : [make('p', { textContent: none })])); $('found').hidden = false; $('find').setAttribute('aria-expanded', 'true'); light();
+}
+// With nothing typed yet, search offers the visitor's own district. The
+// location is matched to a district here in the browser and goes nowhere else.
+const canLocate = () => !!navigator.geolocation && isSecureContext && (document.permissionsPolicy || document.featurePolicy)?.allowsFeature('geolocation') !== false;
+function offerPlace() { if (canLocate()) showFound([['', [{ here: true, hit: 'Find my district', note: 'Uses your location. It stays on this device.' }]]]); else closeFound(); }
+function locate() {
+  say('Finding your district', 60000);
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    const lvl = level() === 'senate' ? 'senate' : 'house'; let f = null;
+    try { f = D.areaAt(await D.loadAreas(lvl), coords.longitude, coords.latitude); } catch (e) { console.error(e); say('The districts did not load. Check your connection and try again.'); return; }
+    if (!f) { say('That location is outside Hawaiʻi’s districts. Try a neighborhood or ZIP code.'); return; }
+    $('wait').hidden = true; openArea(f);
+  }, () => say('Your location isn’t available here. Try a neighborhood or ZIP code instead.'), { timeout: 15000, maximumAge: 600000 });
 }
 function light() { $('found').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === at)); if (i === at) b.scrollIntoView({ block: 'nearest' }); }); if (at >= 0) $('find').setAttribute('aria-activedescendant', `hit-${at}`); else $('find').removeAttribute('aria-activedescendant'); }
 function closeFound() { $('found').hidden = true; $('find').setAttribute('aria-expanded', 'false'); $('find').removeAttribute('aria-activedescendant'); at = -1; }
 async function choose(i) {
   const hit = found[i]; if (!hit) return; $('find').value = ''; closeFound(); $('find').blur();
   if (hit.k) { setState({ selectedVariable: hit.k }); if (!wide.matches) scrollTo(0, 0); return; }
+  if (hit.here) { locate(); return; }
+  await openArea(hit.f);
+}
+async function openArea(a) {
   if (byTown()) setState({ selectedVariable: 'alice_rate' });
-  if (level() !== hit.f.level) { setState({ activeLayer: hit.f.level }); for (let n = 0; n < 100 && F[0]?.level !== hit.f.level; n++) await new Promise((r) => { setTimeout(r, 30); }); }
-  pick(F.find((f) => f.id === hit.f.id)); if (!wide.matches) $('mapbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  if (level() !== a.level) { setState({ activeLayer: a.level }); for (let n = 0; n < 100 && F[0]?.level !== a.level; n++) await new Promise((r) => { setTimeout(r, 30); }); }
+  pick(F.find((f) => f.id === a.id)); if (!wide.matches) $('mapbox').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
 
+function unpick() { if (!picked) return; picked = null; versus = null; st?.also(null); st?.pick(null); drawAll(); }
+
 function bind() {
-  $('isles').onclick = (e) => { const b = e.target.closest('[data-isle]'); if (b) { if (picked) { picked = null; st?.pick(null); drawAll(); } go(view, b.dataset.isle); } };
+  $('isles').onclick = (e) => { const b = e.target.closest('[data-isle]'); if (b) { unpick(); go(view, b.dataset.isle); } };
   $('views').onclick = (e) => { const b = e.target.closest('[data-view]'); if (b) go(b.dataset.view, isle); };
   $('views').onpointerover = (e) => { if (e.target.dataset?.view === 'terrain') loadHeights().catch(() => {}); };
   $('second').onchange = (e) => setState({ compareVariable: e.target.value || null });
   $('zoom').onclick = (e) => { const b = e.target.closest('[data-zoom]'); if (b) st?.zoom(+b.dataset.zoom); };
-  $('reset').onclick = () => { if (picked) { picked = null; st?.pick(null); drawAll(); } go('flat', 'state'); };
+  $('reset').onclick = () => { unpick(); go('flat', 'state'); };
   $('strip').onpointermove = (e) => { const f = nearest(e); if (st) st.hover(f); else onHover(f); };
   $('strip').onpointerleave = () => (st ? st.hover(null) : onHover(null));
   $('strip').onclick = (e) => { const f = nearest(e); if (f) pick(f); };
@@ -612,17 +710,18 @@ function bind() {
   $('shaky').onchange = (e) => setState({ showReliability: e.target.checked });
   $('rich').onchange = (e) => { if (!e.target.checked && byTown()) setState({ showMillionaires: false, selectedVariable: 'alice_rate' }); else setState({ showMillionaires: e.target.checked }); };
   $('ramps').onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const b = [...$('ramps').children]; const n = b[(b.indexOf(document.activeElement) + d + b.length) % b.length]; n.focus(); n.click(); };
-  $('find').oninput = async () => { await search(); if (!wide.matches && !$('found').hidden) $('find').scrollIntoView({ block: 'start' }); };
+  $('find').oninput = search; $('find').onfocus = search;
+  $('share').onclick = () => openShare($('sharemenu').hidden); $('copyLink').onclick = copyLink; $('saveImage').onclick = picture;
   $('topics').onkeydown = menuKeys;
   $('topics').addEventListener('focusout', (e) => { if (openTopic && e.relatedTarget && !e.relatedTarget.closest('.topicbox')) showTopic(null); });
   $('find').onkeydown = (e) => { if (e.key === 'Enter' && at >= 0) { e.preventDefault(); choose(at); } if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && found.length && !$('found').hidden) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length; light(); } };
   $('found').onmousedown = (e) => e.preventDefault();
-  $('openFull').hidden = !embedded;
-  document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (openTopic && !e.target.closest('.topicbox')) showTopic(null); if (!e.target.closest('.find')) closeFound(); if (!e.target.closest('.opts')) openOptions(false); });
+  $('openFull').hidden = !embedded; $('openFull2').hidden = !embedded;
+  document.addEventListener('click', (e) => { if (!e.target.isConnected) return; if (openTopic && !e.target.closest('.topicbox')) showTopic(null); if (!e.target.closest('.find')) closeFound(); if (!e.target.closest('.opts')) openOptions(false); if (!e.target.closest('.share')) openShare(false); });
   document.addEventListener('keydown', (e) => {
     if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest?.('input,textarea,select') && $('tab-data').hidden) { e.preventDefault(); $('find').focus(); return; }
     if (e.key !== 'Escape') return;
-    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('found').hidden) closeFound(); else if (isFull()) showFull(false); else if (picked) pick(null);
+    if (openTopic) { const id = openTopic; showTopic(null); $(`topic-${id}`)?.focus(); } else if (!$('optmenu').hidden) { openOptions(false); $('options').focus(); } else if (!$('sharemenu').hidden) { openShare(false); $('share').focus(); } else if (!$('found').hidden) closeFound(); else if (isFull()) showFull(false); else if (picked) pick(null);
   });
   wide.addEventListener('change', () => { st?.setCooperative(embedded || !wide.matches); });
   let size = ''; let wait = 0;
@@ -640,7 +739,7 @@ const frame = () => (compact() ? { left: margin() + 300 + grew, right: 56, top: 
 // Brings in Plotly, most of the page's code, so it loads when first opened.
 let analysis = null;
 async function openTab(tab, config) {
-  press('[data-tab]', 'tab', tab); const data = tab === 'data'; $('tab-data').hidden = !data; $('app').classList.toggle('showing-data', data); if (!data) { scrollTo(0, 0); return; }
+  tabNow = tab; keepLink(); openShare(false); press('[data-tab]', 'tab', tab); const data = tab === 'data'; $('tab-data').hidden = !data; $('app').classList.toggle('showing-data', data); if (!data) { scrollTo(0, 0); return; }
   const chart = $('da-chart'); if (!analysis) { chart.innerHTML = '<p class="da-loading">Loading…</p>'; analysis = import('../analysis-main.js'); }
-  try { await (await analysis).initAnalysis(config); } catch (e) { analysis = null; console.error(e); chart.innerHTML = '<p class="da-error">Couldn’t load the data view. Check your connection and try again.</p>'; }
+  try { await (await analysis).initAnalysis(config, { areas: D.loadAreas, picked: () => picked }); } catch (e) { analysis = null; console.error(e); chart.innerHTML = '<p class="da-error">Couldn’t load the data view. Check your connection and try again.</p>'; }
 }

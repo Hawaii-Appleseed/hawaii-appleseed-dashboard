@@ -47,6 +47,16 @@ export function readFromUrl(allowed) {
 }
 
 export function writeToUrl() {
+  // Commas read better unescaped in an overlay list, and URLSearchParams
+  // decodes them either way.
+  const newHash = '#' + stateParams().toString().replace(/%2C/g, ',');
+  if (window.location.hash !== newHash) {
+    history.replaceState(null, '', newHash);
+  }
+}
+
+// The same, as parameters, for a page that adds its own (atlas/app.js).
+export function stateParams() {
   const s = getState();
   const params = new URLSearchParams();
   for (const k of KEYS) params.set(shortKey(k), s[k]);
@@ -59,12 +69,7 @@ export function writeToUrl() {
   if (s.compareVariable) overlays.push(s.compareVariable);
   if (s.showMillionaires && s.selectedVariable !== 'millionaires') overlays.push('millionaires');
   if (overlays.length) params.set('overlay', overlays.join(','));
-  // Commas read better unescaped in an overlay list, and URLSearchParams
-  // decodes them either way.
-  const newHash = '#' + params.toString().replace(/%2C/g, ',');
-  if (window.location.hash !== newHash) {
-    history.replaceState(null, '', newHash);
-  }
+  return params;
 }
 
 function shortKey(k) {

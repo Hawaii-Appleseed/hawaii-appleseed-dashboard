@@ -374,3 +374,47 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .gh .chev{transition:rotate .15s}.gh[aria-expanded=true] .chev{rotate:180deg}
 @media(hover:hover){.gh:hover{background:color-mix(in srgb,var(--paper) 62%,transparent)}}
 @media(min-width:800px) and (max-width:1120px){.gh{font-size:17px}}
+
+/* Share: a link to this view, or the map as a picture. */
+.share{position:relative}.menu.sharemenu{inset-inline:auto 0;width:220px}
+.sharemenu :is(button,a){font-weight:500}.sharemenu a{display:flex;gap:12px;align-items:center;min-height:44px;padding:8px 12px;border-radius:10px;color:inherit;text-decoration:none}.sharemenu a:hover{background:var(--ash)}.sharemenu :disabled{opacity:.65;cursor:progress}
+#linkBox{width:100%;height:40px;margin:2px 0 6px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:14px}
+.showing-data #saveImage{display:none}
+.bar:has(#sharemenu:not([hidden]),#optmenu:not([hidden])){z-index:7}
+#found small{display:block;font-size:14px;color:var(--soft)}#found .ic{color:var(--clay)}
+@media(min-width:800px) and (max-width:1260px){.tools .tool{padding:0 12px}}
+@media(min-width:800px) and (max-width:900px){.share .tool span{display:none}}
+@media(min-width:1121px) and (max-width:1260px){.embedded .find{width:170px}}
+@media(min-width:1121px){#openFull2{display:none}}
+
+/* On phones and narrow windows search, options and share sit in the top row,
+   beside Map and Data. On a phone search is an icon that opens over the row. */
+@media(max-width:799px){
+ .tools{grid-area:1/1/2/-1;align-self:start;justify-self:end;z-index:8;margin:8px var(--gut) 0;padding:0;gap:8px}.find{flex:none;width:230px}
+ #openFull{display:none}
+ .showing-data .tools{display:flex}.showing-data .tools :is(.find,.opts){display:none}
+}
+@media(max-width:560px){
+ .tools{margin-top:4px;gap:2px;flex-wrap:nowrap}.opts{flex:none;display:block}
+ .tools .tool{flex:none;width:44px;padding:0;justify-content:center;border-color:transparent;background:none}.tools .tool span{display:none}
+ .find{flex:none;width:44px;height:44px}.find>.ic{left:12px;color:var(--ink);z-index:1}
+ .find input{padding:0!important;border-color:transparent;background:none;cursor:pointer}.find input::placeholder{opacity:0}
+ .tools:has(.find:focus-within){left:0;right:0;justify-self:stretch}.find:focus-within{flex:1}.tools:has(.find:focus-within) :is(.opts,.share){display:none}
+ .find:focus-within>.ic{left:15px;color:var(--soft)}.find:focus-within input{padding:0 14px 0 44px!important;border-color:var(--line);background:var(--paper);cursor:text}.find:focus-within input::placeholder{opacity:1}
+ .menu.optmenu,.menu.sharemenu{inset-inline:auto 0}.opts .menu.optmenu{right:-46px}
+ #found{width:100%}
+}
+
+/* Set the picked area against another one. */
+.versus{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--soft);white-space:nowrap}
+.versus select{flex:0 1 auto;min-width:0;max-width:100%;height:36px;padding:0 6px;border:0;border-radius:18px;background:color-mix(in srgb,var(--paper) 36%,transparent);color:var(--ink);font-weight:600;text-overflow:ellipsis;cursor:pointer}
+.versus :is(option){background:#fff}
+@media(hover:hover){.versus select:hover{background:color-mix(in srgb,var(--paper) 62%,transparent)}}
+.two.also td:nth-child(3){color:var(--ink);font-weight:600}.two.also .now td:nth-child(3){color:var(--clay)}
+.figures .two.also td:nth-child(3){font:800 17px/1.3 Manrope,sans-serif}
+@media(min-width:800px) and (max-width:1120px){.figures .two.also td:nth-child(3){font-size:16px}}
+
+/* Data tab: the place first, the district under it; the picked one stands out. */
+.data :is(.da-table,.da-full-table) td:first-child b{display:block;font-weight:600;line-height:1.3}.data :is(.da-table,.da-full-table) td:first-child small{font-size:14px;color:var(--soft)}
+.data .da-full-table td:first-child{min-width:210px;white-space:normal}
+.data .da-picked.da-picked>td{background:var(--ash);font-weight:600}

@@ -1,366 +1,74 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+/* The fact sheet: one letter page in the dashboard's look (atlas/style.css). */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Poppins:wght@400;500;600;700&display=swap');
 
-:root {
-  --fs-primary: #3a7710;
-  --fs-primary-dark: #2f6b1a;
-  --fs-primary-tint: #f0f7e9;
-  --fs-stat-bg: #f4f8ee;
-  --fs-page-bg: #eef0eb;
-  --fs-paper: #fafbf8;
-  --fs-card: #ffffff;
-  --fs-text: #13343b;
-  --fs-text-muted: #5d6e58;
-  --fs-rule: #e5ebde;
-}
-
+:root { --sea: #b4cac6; --mist: #dfe9e6; --ash: #eef2ec; --ink: #1b292f; --soft: #36484e; --clay: #a5452f; color-scheme: light; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font: 15px/1.42 Poppins, system-ui, sans-serif; color: var(--ink); background: var(--mist); -webkit-font-smoothing: antialiased; }
+h1, h3, .fs-stat-number, .fs-dyk-rate { font-family: Manrope, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; }
+.fs-error { padding: 40px; text-align: center; color: var(--clay); font-size: 17px; }
 
-body {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--fs-text);
-  background: var(--fs-page-bg);
-  -webkit-font-smoothing: antialiased;
-}
+.fact-sheet-container { display: flex; flex-direction: column; width: 8.5in; min-height: 11in; margin: 24px auto; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 40px #0e191e24; }
 
-.fs-error {
-  padding: 40px;
-  text-align: center;
-  color: #c0392b;
-  font-size: 16px;
-}
+/* ── Header: the place first, then who represents it and what it covers ── */
+.fs-header { background: var(--sea); padding: 24px 40px 22px; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 24px; }
+.fs-kicker { font-size: 15px; font-weight: 600; color: var(--soft); }
+.fs-header-title { font-size: 38px; line-height: 1.1; margin-top: 2px; text-wrap: balance; }
+.fs-covers { font-size: 14px; line-height: 1.4; color: var(--soft); margin-top: 7px; max-width: 62ch; }
+.fs-print-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; font: 600 15px Poppins, sans-serif; cursor: pointer; white-space: nowrap; }
+.fs-print-btn:hover { background: var(--soft); }
+.fs-print-btn:focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; }
 
-/* ── Container ── */
-.fact-sheet-container {
-  width: 8.5in;
-  min-height: 11in;
-  margin: 24px auto;
-  background: var(--fs-paper);
-  box-shadow: 0 1px 3px rgba(20, 30, 16, 0.06), 0 12px 36px rgba(20, 30, 16, 0.08);
-  border-radius: 12px;
-  overflow: hidden;
-}
+.fs-main { flex: 1; padding: 18px 40px 4px; }
 
-/* ── Header (deep brand green, kicker + title, ghost Save PDF) ── */
-.fs-header {
-  position: relative;
-  background: var(--fs-primary-dark);
-  color: white;
-  padding: 15px 36px;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 22px;
-}
-.fs-header::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 3px;
-  background: linear-gradient(to right, transparent, var(--fs-primary) 30%, var(--fs-primary) 70%, transparent);
-}
-.fs-logo {
-  height: 44px;
-  width: auto;
-  filter: brightness(0) invert(1);
-  opacity: 0.92;
-}
-.fs-header-text { min-width: 0; }
-.fs-kicker {
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: rgba(255, 255, 255, 0.65);
-  margin-bottom: 4px;
-}
-.fs-header-title {
-  font-size: 32px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: white;
-}
-.fs-print-btn {
-  justify-self: end;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: rgba(255, 255, 255, 0.08);
-  color: white;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.18s, border-color 0.18s;
-}
-.fs-print-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.4);
-}
+/* ── The one number to remember ── */
+.fs-did-you-know { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; background: var(--ink); color: #fff; border-radius: 16px; padding: 14px 26px; }
+.fs-dyk-rate { font-size: 54px; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.fs-did-you-know h3 { font-size: 15px; letter-spacing: 0; opacity: 0.8; }
+.fs-did-you-know p { font-size: 18px; line-height: 1.35; margin-top: 2px; }
+.fs-dyk-fraction { font-weight: 600; }
 
-/* ── Main content ── */
-.fs-main { padding: 14px 36px 6px; }
+/* ── Three figures against the state ── */
+.fs-stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.fs-stat-card { background: var(--ash); border-radius: 16px; padding: 13px 18px; }
+.fs-stat-label { font-size: 15px; font-weight: 500; }
+.fs-stat-number { display: block; font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.fs-stat-comparison { font-size: 14px; line-height: 1.35; color: var(--soft); margin-top: 4px; }
+.fs-stat-delta { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink); }
+.fs-stat-desc { display: block; }
 
-/* ── Did you know (solid dark callout, magazine pull-quote feel) ── */
-.fs-did-you-know {
-  background: var(--fs-primary-dark);
-  color: white;
-  padding: 14px 24px;
-  margin-bottom: 8px;
-  border-radius: 12px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 18px;
-  align-items: center;
-}
-.fs-did-you-know-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.95);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.fs-did-you-know h3 {
-  font-size: 11.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.18em;
-  color: rgba(255, 255, 255, 0.65);
-  margin-bottom: 6px;
-}
-.fs-did-you-know p {
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.78);
-}
-/* Did-you-know data hierarchy: big bold fraction (the headline data),
-   inline tinted chip for the precise percentage, lighter prose for the
-   surrounding context. */
-.fs-dyk-fraction {
-  font-weight: 800;
-  color: white;
-  letter-spacing: -0.005em;
-}
-.fs-dyk-rate {
-  display: inline-block;
-  margin: 0 6px 0 7px;
-  padding: 1px 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--fs-primary-tint);
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 5px;
-  font-feature-settings: 'tnum' 1;
-  letter-spacing: 0.005em;
-  vertical-align: 1px;
-}
-.fs-dyk-context {
-  /* uses paragraph default */
-}
-
-/* ── Hero stats row ── */
-.fs-stats-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 8px;
-}
-.fs-stat-card {
-  background: var(--fs-stat-bg);
-  border-radius: 12px;
-  padding: 16px 18px 14px;
-  text-align: center;
-}
-.fs-stat-number {
-  display: block;
-  font-size: 36px;
-  font-weight: 900;
-  letter-spacing: -0.025em;
-  color: var(--fs-primary-dark);
-  line-height: 1;
-  margin-bottom: 6px;
-  font-feature-settings: 'tnum' 1;
-}
-.fs-stat-label {
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  color: var(--fs-primary);
-  margin-bottom: 4px;
-}
-/* Stat comparison: arrow + bold value + small percentage chip,
-   color-coded by direction. Descriptor below in small uppercase. */
-.fs-stat-comparison {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  margin-top: 2px;
-}
-.fs-stat-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13.5px;
-  font-weight: 800;
-  font-feature-settings: 'tnum' 1;
-  letter-spacing: -0.005em;
-}
-.fs-stat-delta svg { flex-shrink: 0; }
-.fs-stat-delta-up { color: #2a7a1f; }
-.fs-stat-delta-down { color: #b04a1a; }
-.fs-stat-pct {
-  font-weight: 600;
-  font-size: 12px;
-  opacity: 0.7;
-}
-.fs-stat-desc {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--fs-text-muted);
-}
-
-/* ── Content cards grid ── */
-.fs-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-  margin-bottom: 8px;
-}
-.fs-grid-second {
-  page-break-inside: avoid;
-  break-inside: avoid;
-}
-.fs-card {
-  background: var(--fs-card);
-  border-radius: 12px;
-  padding: 14px 22px;
-  box-shadow: 0 1px 3px rgba(20, 30, 16, 0.04), 0 6px 18px rgba(20, 30, 16, 0.05);
-  page-break-inside: avoid;
-  break-inside: avoid;
-}
-.fs-card h3 {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--fs-primary-dark);
-  margin-bottom: 9px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--fs-rule);
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.fs-card-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--fs-primary-tint);
-  color: var(--fs-primary);
-  flex-shrink: 0;
-}
-.fs-card h4 {
-  font-size: 11.5px;
-  font-style: normal;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--fs-primary);
-  margin: 9px 0 5px;
-}
+/* ── Topics ── */
+.fs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; margin-top: 16px; }
+.fs-card { break-inside: avoid; }
+.fs-card h3 { display: flex; align-items: center; gap: 10px; font-size: 21px; margin-bottom: 7px; }
+.fs-card-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: #fff; }
+.fs-card-icon svg { width: 18px; height: 18px; }
+.fs-card h4 { font-size: 14.5px; font-weight: 600; color: var(--soft); margin: 8px 0 2px; }
 .fs-card h4:first-of-type { margin-top: 0; }
-.fs-card ul { list-style: none; padding: 0; }
-.fs-card ul li {
-  position: relative;
-  padding-left: 14px;
-  margin-bottom: 5px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--fs-text);
+.fs-card ul { list-style: none; }
+.fs-card li { margin-bottom: 5px; font-size: 14.5px; line-height: 1.42; }
+.fs-card li strong, .fs-hi { font-weight: 700; color: var(--clay); font-variant-numeric: tabular-nums; }
+
+.fs-footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 40px 20px; font-size: 14px; font-weight: 600; }
+.fs-logo { height: 40px; width: auto; filter: brightness(0); opacity: 0.86; }
+
+/* ── Phones ── */
+@media screen and (max-width: 860px) {
+  .fact-sheet-container { width: auto; min-height: 0; margin: 0; border-radius: 0; }
+  .fs-header, .fs-main, .fs-footer { padding-inline: 20px; }
 }
-.fs-card ul li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 5px;
-  height: 5px;
-  background: var(--fs-primary);
-  border-radius: 50%;
-}
-.fs-card ul li strong {
-  color: var(--fs-primary-dark);
-  font-weight: 700;
+@media screen and (max-width: 620px) {
+  .fs-header { grid-template-columns: 1fr; gap: 14px; } .fs-print-btn { justify-self: start; }
+  .fs-header-title { font-size: 31px; }
+  .fs-did-you-know, .fs-stats-row, .fs-grid { grid-template-columns: 1fr; } .fs-did-you-know { gap: 8px; }
+  .fs-card li { font-size: 16px; } .fs-card h4 { font-size: 15px; }
+  .fs-footer { flex-direction: column; align-items: flex-start; gap: 12px; }
 }
 
-/* ── Inline highlight: bold primary-green (no clashing pill) ── */
-.fs-hi {
-  color: var(--fs-primary-dark);
-  font-weight: 800;
-  font-feature-settings: 'tnum' 1;
-}
-
-/* ── Footer ── */
-.fs-footer {
-  padding: 10px 36px 10px;
-  border-top: 1px solid var(--fs-rule);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12.5px;
-  color: var(--fs-text-muted);
-}
-.fs-footer-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--fs-text);
-  font-size: 12.5px;
-}
-.fs-footer-brand small {
-  display: block;
-  font-weight: 500;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: var(--fs-text-muted);
-  margin-top: 2px;
-}
-.fs-footer-url {
-  font-weight: 700;
-  color: var(--fs-primary);
-  letter-spacing: 0.01em;
-}
-
-/* ── Print ── */
 @media print {
-  /* margin:0 so the 8.5x11in container maps 1:1 to the sheet — its own
-     36px side / header+footer padding act as the page margins. A nonzero
-     @page margin would shrink-to-fit the wider container and spill to p2. */
+  /* No page margin: the sheet is exactly letter size and pads itself. */
   @page { size: letter; margin: 0; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { background: white !important; }
-  .fs-print-btn { display: none !important; }
-  .fact-sheet-container { box-shadow: none !important; border-radius: 0 !important; margin: 0 !important; }
-  .fs-header { background: var(--fs-primary-dark) !important; }
-  .fs-did-you-know { background: var(--fs-primary-dark) !important; }
-  .fs-stat-card { background: var(--fs-stat-bg) !important; }
+  body { background: #fff; }
+  .fs-print-btn { display: none; }
+  .fact-sheet-container { margin: 0; border-radius: 0; box-shadow: none; height: 11in; }
 }

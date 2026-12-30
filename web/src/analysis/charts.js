@@ -40,7 +40,21 @@ export function resizeChart(containerId) {
   if (el?.data) Plotly.Plots.resize(el);
 }
 
-export function renderChart(containerId, tableId, features, varKey, varMeta, layerLabel, stateFeatures) {
+const NO_PLACES = { name: new Map(), picked: null };
+const idOf = (p) => p.GEOID || p.geoid;
+// "Volcano, Pāhala, Nāʻālehu" over "State House District 5"
+const areaCell = (name, place) => (place ? `<b>${escapeHtml(place)}</b><small>${escapeHtml(name)}</small>` : escapeHtml(name));
+// Brings the picked row into view inside its own scrolling table, not the page.
+function showPicked(el) {
+  const row = el.querySelector('.da-picked');
+  if (!row) return;
+  let box = row.parentElement;
+  while (box !== el.parentElement && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
+  if (box === el.parentElement && box.scrollHeight <= box.clientHeight + 1) return;
+  box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+}
+
+export function renderChart(containerId, tableId, features, varKey, varMeta, layerLabel, stateFeatures, places = NO_PLACES) {
   const dataType = varMeta?.data_type;
   const ink = token('--gray-900', '#161c17');
   const ink2 = token('--gray-600', '#5a625a');
@@ -50,7 +64,7 @@ export function renderChart(containerId, tableId, features, varKey, varMeta, lay
 
   // Build sorted data
   const rows = features
-    .map((f) => ({ name: cleanName(f.properties), value: f.properties[varKey] }))
+    .map((f) => ({ name: cleanName(f.properties), place: places.name.get(idOf(f.properties)), picked: idOf(f.properties) === places.picked, value: f.properties[varKey] }))
     .filter((r) => r.value != null && !isNaN(parseFloat(r.value)))
     .sort((a, b) => parseFloat(b.value) - parseFloat(a.value));
 
@@ -102,8 +116,9 @@ export function renderChart(containerId, tableId, features, varKey, varMeta, lay
     textposition: n <= 10 ? 'outside' : 'none',
     textfont: { size: 12, color: ink2 },
     cliponaxis: false,
-    marker: { color: token('--chart-bar', '#4d8a24') },
-    hovertemplate: `<b>%{x}</b><br>${varShort}: ${hoverFmt}<extra></extra>`,
+    marker: { color: rows.map((r) => (r.picked ? token('--chart-ref', '#2b322c') : token('--chart-bar', '#4d8a24'))) },
+    customdata: rows.map((r) => (r.place ? `<b>${escapeHtml(r.place)}</b><br>${escapeHtml(r.name)}` : `<b>${escapeHtml(r.name)}</b>`)),
+    hovertemplate: `%{customdata}<br>${varShort}: ${hoverFmt}<extra></extra>`,
     hoverlabel: { bgcolor: surface, bordercolor: grid, font: { ...font, size: 12 } },
   };
 
@@ -136,6 +151,15 @@ export function renderChart(containerId, tableId, features, varKey, varMeta, lay
     uniformtext: { minsize: 7, mode: 'hide' },
   };
   if (shapes.length) layout.shapes = shapes;
+  // Name the picked bar where the axis has no room for names.
+  const mine = rows.findIndex((r) => r.picked);
+  if (mine >= 0 && n > 10) {
+    // Above every bar, so the name never sits on one.
+    const top = Math.max(...values.filter(Number.isFinite), 0);
+    layout.yaxis.range = [Math.min(0, ...values.filter(Number.isFinite)) * 1.05, top * 1.14];
+    const side = mine < n / 3 ? 'left' : mine > (2 * n) / 3 ? 'right' : 'center';
+    layout.annotations = [{ x: names[mine], y: values[mine], text: `<b>${escapeHtml(rows[mine].place || names[mine])}</b>  ${formatValue(rows[mine].value, dataType)}`, showarrow: true, arrowhead: 0, arrowwidth: 1.5, arrowcolor: ink, ax: 0, ayref: 'y', ay: top * 1.04, xanchor: side, yanchor: 'bottom', bgcolor: surface, borderpad: 3, font: { ...font, size: 13 } }];
+  }
 
   const config = {
     displaylogo: false,
@@ -149,7 +173,7 @@ export function renderChart(containerId, tableId, features, varKey, varMeta, lay
   if (n > 10) {
     const caption = document.createElement('p');
     caption.className = 'da-caption';
-    caption.textContent = `Showing all ${n} ${layerLabel.replace(/Districts/, 'districts')} ranked by ${varShort}. Hover a bar for its value.`;
+    caption.textContent = `Showing all ${n} ${layerLabel.replace(/Districts/, 'districts')} ranked by ${varShort}. ${matchMedia('(hover: hover)').matches ? 'Hover over' : 'Tap'} a bar for its value.`;
     document.getElementById(containerId).after(caption);
   }
 
@@ -164,22 +188,24 @@ function renderTable(tableId, rows, varKey, varMeta) {
   el.innerHTML = `
     <table class="da-table">
       <thead><tr><th>Area</th><th>${escapeHtml(varLabel)}</th></tr></thead>
-      <tbody>${rows.map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(fmt(r.value))}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map((r) => `<tr${r.picked ? ' class="da-picked"' : ''}><td>${areaCell(r.name, r.place)}</td><td>${escapeHtml(fmt(r.value))}</td></tr>`).join('')}</tbody>
     </table>`;
+  showPicked(el);
+  const named = rows.some((r) => r.place);
 
   // Wire side-table CSV download (button lives in HTML, separate from this container)
   const sideBtn = document.getElementById('da-side-download');
   if (sideBtn) {
     sideBtn.onclick = () => {
-      const headers = ['Area', varLabel];
-      const csvRows = rows.map((r) => [r.name, fmt(r.value)]);
+      const headers = ['Area', ...(named ? ['Places'] : []), varLabel];
+      const csvRows = rows.map((r) => [r.name, ...(named ? [r.place || ''] : []), fmt(r.value)]);
       downloadCsv(`hawaii_${varKey}_ranked.csv`, headers, csvRows);
     };
     sideBtn.disabled = rows.length === 0;
   }
 }
 
-export function renderFullTable(containerId, features, variablesConfig, layerKey) {
+export function renderFullTable(containerId, features, variablesConfig, layerKey, places = NO_PLACES) {
   const el = document.getElementById(containerId);
   if (!el) return;
   const vars = variablesConfig?.variables || {};
@@ -203,23 +229,26 @@ export function renderFullTable(containerId, features, variablesConfig, layerKey
     <table class="da-full-table">
       <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map((p) => {
-        const nameCell = `<td>${escapeHtml(cleanName(p))}</td>`;
+        const nameCell = `<td>${areaCell(cleanName(p), places.name.get(idOf(p)))}</td>`;
         const valCells = showCols.map(([k, v]) => {
           const val = p[k];
           return `<td>${escapeHtml(formatValue(val, v.data_type))}</td>`;
         }).join('');
-        return `<tr>${nameCell}${valCells}</tr>`;
+        return `<tr${idOf(p) === places.picked ? ' class="da-picked"' : ''}>${nameCell}${valCells}</tr>`;
       }).join('')}</tbody>
     </table>`;
   el.innerHTML = tableHtml;
+  showPicked(el);
 
   // Wire full-table CSV download (button lives in HTML)
   const fullBtn = document.getElementById('da-full-download');
   if (fullBtn) {
     fullBtn.onclick = () => {
-      const csvHeaders = ['Area', ...showCols.map(([, v]) => v.display_name_long || v.display_name)];
+      const named = places.name.size > 0;
+      const csvHeaders = ['Area', ...(named ? ['Places'] : []), ...showCols.map(([, v]) => v.display_name_long || v.display_name)];
       const csvRows = rows.map((p) => [
         cleanName(p),
+        ...(named ? [places.name.get(idOf(p)) || ''] : []),
         ...showCols.map(([k, v]) => formatValue(p[k], v.data_type)),
       ]);
       // Today's date where the reader is (toISOString gives UTC's, which is
