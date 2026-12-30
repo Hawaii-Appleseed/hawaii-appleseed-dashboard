@@ -394,13 +394,14 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
  #openFull{display:none}
  .showing-data .tools{display:flex}.showing-data .tools :is(.find,.opts){display:none}
 }
+/* Search stays open while its results do: a phone's keyboard can close first. */
 @media(max-width:560px){
  .tools{margin-top:4px;gap:2px;flex-wrap:nowrap}.opts{flex:none;display:block}
  .tools .tool{flex:none;width:44px;padding:0;justify-content:center;border-color:transparent;background:none}.tools .tool span{display:none}
  .find{flex:none;width:44px;height:44px}.find>.ic{left:12px;color:var(--ink);z-index:1}
  .find input{padding:0!important;border-color:transparent;background:none;cursor:pointer}.find input::placeholder{opacity:0}
- .tools:has(.find:focus-within){left:0;right:0;justify-self:stretch}.find:focus-within{flex:1}.tools:has(.find:focus-within) :is(.opts,.share){display:none}
- .find:focus-within>.ic{left:15px;color:var(--soft)}.find:focus-within input{padding:0 14px 0 44px!important;border-color:var(--line);background:var(--paper);cursor:text}.find:focus-within input::placeholder{opacity:1}
+ .tools:has(.find:focus-within,#found:not([hidden])){left:0;right:0;justify-self:stretch}.find:is(:focus-within,:has(#found:not([hidden]))){flex:1}.tools:has(.find:focus-within,#found:not([hidden])) :is(.opts,.share){display:none}
+ .find:is(:focus-within,:has(#found:not([hidden])))>.ic{left:15px;color:var(--soft)}.find:is(:focus-within,:has(#found:not([hidden]))) input{padding:0 14px 0 44px!important;border-color:var(--line);background:var(--paper);cursor:text}.find:is(:focus-within,:has(#found:not([hidden]))) input::placeholder{opacity:1}
  .menu.optmenu,.menu.sharemenu{inset-inline:auto 0}.opts .menu.optmenu{right:-46px}
  #found{width:100%}
 }

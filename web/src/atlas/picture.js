@@ -13,7 +13,7 @@ export async function saveImage(o) {
   const box = document.createElement('div'); box.style.cssText = `position:fixed;left:-9999px;top:0;width:${W}px;height:${H}px`; box.setAttribute('aria-hidden', 'true'); document.body.append(box);
   let stage = null;
   try {
-    stage = await createStage(box, { still: true, island: o.isle, padding: () => ({ left: LEFT + COL + 40, right: 50, top: 120, bottom: 70 }), onHover() {}, onPick() {} });
+    stage = await createStage(box, { still: true, island: o.isle, padding: () => ({ left: LEFT + COL + 40, right: 50, top: 90, bottom: 116 }), onHover() {}, onPick() {} });
     const s = o.state; const cmp = !o.only && s.compareVariable; const shaky = { 1: [], 2: [] };
     if (!o.only && s.showReliability) for (const f of o.areas) { const t = D.shaky(f, s.selectedVariable); if (t) shaky[t].push(f.id); }
     stage.setAreas(o.level, o.areas);
