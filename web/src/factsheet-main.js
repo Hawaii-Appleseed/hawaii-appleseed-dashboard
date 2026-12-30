@@ -42,6 +42,7 @@ async function main() {
     }
 
     const geo = buildGeoData(feature.properties, stateSummary);
+    geo.name = String(geo.name).replace(/\bHawaii\b/g, 'Hawaiʻi').replace(/\bKauai\b/g, 'Kauaʻi');
     // Who represents a district and what it covers, as on the map.
     const d = feature.properties.house_id || feature.properties.senate_id;
     const rep = d ? reps[`${level}_${d}`] : null;

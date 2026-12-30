@@ -9,6 +9,7 @@ import { getState, setState, subscribe } from '../state/store.js';
 import { readFromUrl, stateParams } from '../state/urlSync.js';
 import { isEmbedded } from '../embed.js';
 import * as D from './data.js';
+import { standouts } from '../legislator/rankings.js';
 import { createStage, loadHeights, COLORS } from './stage.js';
 import { saveImage } from './picture.js';
 import { MILLIONAIRE_TIERS } from '../config/millionaireTiers.js';
@@ -241,17 +242,22 @@ function drawScale() {
   const k = M(); const v = byTown() ? [] : F.map((f) => D.value(f, k)).filter((x) => x != null); $('scale').hidden = v.length < 2; if (v.length < 2) return;
   $('scale').replaceChildren(D.show(k, Math.min(...v)), make('span', {}, ...now.colors.map((c) => { const i = make('i'); i.style.background = c; return i; })), D.show(k, Math.max(...v)));
 }
-// With an area picked: the way to all its variables, and back to the state.
+const sheetUrl = (f) => `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
+const SHEET = '<path d="M6 3.500h8l4 4v13H6zM13.500 3.500V8H18M9 12.500h6M9 16h6"/>'; const PERSON = '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20c.4-3.500 3.500-5.500 7.500-5.500s7.100 2 7.500 5.500"/>';
+const page = (href, sign, text) => make('a', { className: 'page', href, target: '_blank', rel: 'noopener' }, icon(sign), make('span', { textContent: text }));
+const pages = (f) => make('div', { className: 'pages' }, page(sheetUrl(f), SHEET, 'Fact sheet'), ...(f.rep ? [page(summaryUrl(f), PERSON, 'Legislator summary')] : []));
+// With an area picked: the way to all its variables, its printable pages, and
+// back to the state. On phones the variables are further down the same page.
 function drawGo(f) {
   const box = $('go'); box.hidden = !f || isFull(); if (box.hidden) { box.replaceChildren(); return; }
-  const open = make('button', { type: 'button', className: 'allvars', id: 'allvars', onclick: () => showFull(true) }, make('span', { textContent: `All variables for ${f.title}` }), icon('<path d="M9 5l7 7-7 7"/>'));
+  const open = make('button', { type: 'button', className: 'allvars', id: 'allvars', onclick: () => (wide.matches ? showFull(true) : $('lower').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })) }, make('span', { textContent: `All variables for ${f.title}` }), icon(wide.matches ? '<path d="M9 5l7 7-7 7"/>' : '<path d="M5 9l7 7 7-7"/>'));
   const shut = make('button', { type: 'button', className: 'shut', id: 'shut', title: 'Back to statewide', ariaLabel: `Close ${f.title} and go back to the state`, onclick: () => { pick(null); $('mapbox').querySelector('canvas')?.focus({ preventScroll: true }); } }, icon('<path d="M6 6l12 12M18 6L6 18"/>'));
-  box.replaceChildren(open, shut);
+  box.replaceChildren(open, shut, pages(f));
 }
 // Every variable for the picked area, in place of the chart and the ranking.
 function fullList(f) {
   const back = make('button', { type: 'button', className: 'back', id: 'back', onclick: () => showFull(false) }, icon('<path d="M15 5l-7 7 7 7"/>'), 'Back to the ranking');
-  return [back, make('div', { className: 'who' }, make('h3', { textContent: f.title }), ...about(f, 'Fact sheet')), make('div', { className: 'figures' }, figures(f), ...(f.places ? [covers(f)] : []))];
+  return [back, make('div', { className: 'who' }, make('h3', { textContent: f.title }), ...about(f)), pages(f), ...apart(f), make('div', { className: 'figures' }, figures(f), ...(f.places ? [covers(f)] : []))];
 }
 
 // Where and when, beside the headline number, a little smaller if it has to be. If
@@ -277,7 +283,7 @@ function drawSide() {
   else if (plain) $('cap').textContent = `statewide, ${D.measureYear(k)}`;
   else $('cap').replaceChildren(make('span', { className: 'said', textContent: `statewide, ${D.measureYear(k)}` }));
   fitSpot();
-  if (!f) full = false; const beside = hasPicked(); drawGo(beside ? f : null);
+  if (!f) full = false; const beside = hasPicked(); drawGo(f && f.level !== 'state' && !only ? f : null);
   const held = $('lower').contains(document.activeElement) ? document.activeElement.dataset.k : null;
   $('lower').replaceChildren(...(only ? townList() : isFull() ? fullList(f) : f && !beside ? card(f) : level() === 'state' ? card(F[0]) : ranking()));
   // The column scrolls as one. A new variable or level starts it at the top.
@@ -333,15 +339,18 @@ function figures(f) {
   const box = document.createDocumentFragment(); box.append(make('label', { className: 'versus' }, 'Compare with', sel), list); return box;
 }
 const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` });
-function about(f, link = 'View or print the fact sheet') {
-  const kids = []; const url = `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
-  if (f.rep) kids.push(make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`));
-  kids.push(make('a', { className: 'link', href: url, target: '_blank', rel: 'noopener', textContent: link }));
-  if (f.rep) kids.push(make('a', { className: 'link sum', href: summaryUrl(f), target: '_blank', rel: 'noopener', textContent: 'Legislator summary' })); return kids;
+const about = (f) => (f.rep ? [make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`)] : []);
+// Where the area is farthest from the state, one variable per topic. Each opens on the map.
+function apart(f) {
+  const top = standouts(f, F, 3); if (!top.length) return [];
+  return [make('section', { className: 'apart' }, make('h4', { textContent: 'Stands out most from the state' }), ...top.map(({ k }) => {
+    const b = make('button', { type: 'button', title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }, make('span', {}, D.measureName(k), make('small', { textContent: D.rank(f, k, F) })), make('b', { textContent: D.showArea(k, f) }));
+    b.dataset.k = `apart ${k}`; if (k === M()) b.setAttribute('aria-current', 'true'); return b;
+  }))];
 }
 function card(f) {
-  const kids = f.level === 'state' ? [make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' }))]
-    : [make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })), ...about(f).flatMap((n) => (n.matches('a:not(.sum)') && f.places ? [covers(f), n] : [n]))];
+  const kids = f.level === 'state' ? [make('div', { className: 'lh' }, make('h3', { textContent: 'Every statewide figure' }), make('a', { className: 'link', href: sheetUrl(f), target: '_blank', rel: 'noopener', textContent: 'Fact sheet' }))]
+    : [make('div', { className: 'lh' }, make('h3', { textContent: f.title }), make('button', { type: 'button', className: 'link', id: 'back', textContent: 'Back to state', onclick: () => pick(null) })), ...about(f), ...(f.places ? [covers(f)] : []), ...apart(f)];
   kids.push(figures(f), source());
   return [make('div', { className: 'card' }, ...kids)];
 }
