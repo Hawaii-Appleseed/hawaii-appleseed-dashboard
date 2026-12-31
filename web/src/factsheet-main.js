@@ -49,6 +49,9 @@ async function main() {
     geo.places = placeNames[level]?.[d] || '';
     geo.rep = rep ? `${level === 'house' ? 'Rep.' : 'Sen.'} ${rep.name} (${rep.party})` : '';
     geo.covers = rep?.areas || '';
+    const isle = { '15001': 'hawaii', '15003': 'oahu', '15007': 'kauai', '15009': 'maui' }[feature.properties.GEOID];
+    const code = d || (level === 'county' && isle);
+    geo.compare = code ? `${import.meta.env.BASE_URL}compare.html?level=${level}&a=${Number(code) || code}` : '';
     document.title = `Fact Sheet: ${geo.name}`;
     root.innerHTML = generateFactSheetHTML(geo);
   } catch (err) {

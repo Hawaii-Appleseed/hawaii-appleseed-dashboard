@@ -181,14 +181,23 @@ export function tick(k, v) {
   }
 }
 
+// The size of a difference, in words.
+function amount(k, d) {
+  const n = Math.abs(d);
+  return { percentage: () => `${n.toFixed(1)} points`, currency: () => `$${us(Math.round(n))}`, minutes: () => `${n.toFixed(1)} minutes` }[VARS[k].data_type]?.() || n.toFixed(2);
+}
+// How far two areas are from each other, from the values as they are written,
+// so a reader who subtracts one from the other gets the same answer.
+export function apart(a, b, k) {
+  const d = { percentage: 1, minutes: 1, currency: 0 }[VARS[k].data_type] ?? 2;
+  return `${amount(k, +value(a, k).toFixed(d) - +value(b, k).toFixed(d))} apart`;
+}
 // How an area sits against the state, in words.
 export function gap(f, k) {
   const v = value(f, k); const s = stateValue(k);
   if (v == null || s == null || f.level === 'state') return '';
   if (isTotal(k)) return `${((v / s) * 100).toFixed(1)}% of the state total`;
-  const d = v - s; const side = d > 0 ? 'above' : 'below';
-  const type = VARS[k].data_type;
-  const by = { percentage: () => `${Math.abs(d).toFixed(1)} points`, currency: () => `$${us(Math.round(Math.abs(d)))}`, minutes: () => `${Math.abs(d).toFixed(1)} minutes` }[type]?.() || Math.abs(d).toFixed(2);
+  const by = amount(k, v - s); const side = v > s ? 'above' : 'below';
   return /^\$?0(\.0+)?( |$)/.test(by) ? 'Same as the state' : `${by} ${side} the state`;
 }
 

@@ -3,8 +3,8 @@
 import { loadConfig, loadLayer, loadRepData } from './data/loader.js';
 import * as D from './atlas/data.js';
 import { standouts, place } from './legislator/rankings.js';
+import { esc, locator } from './legislator/locator.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const root = document.getElementById('legislator-root');
 const params = new URLSearchParams(location.search);
 const level = params.has('senate') ? 'senate' : 'house';
@@ -46,7 +46,7 @@ function page(f, list, zips, people) {
       <p class="lg-place">${esc(f.name)}</p>
       ${f.places && f.places !== f.name ? `<p class="fs-covers">Covers ${esc(f.places.replace(/^P(?=ortions? of)/, 'p').replace(/\.$/, ''))}.</p>` : ''}
       ${inZips.length ? `<p class="fs-covers">ZIP codes: ${inZips.join(', ')}</p>` : ''}
-    </div>${locator(f, list)}</header>
+    </div>${locator([f], list)}</header>
     <div class="fs-main">
       <h2>Where District ${f.d} stands out most</h2>
       <div class="lg-top">${top.map(({ k }) => `<div class="fs-stat-card"><span class="fs-stat-number">${esc(D.show(k, D.value(f, k)))}</span><div class="fs-stat-label">${esc(D.measureName(k))}</div><p class="fs-stat-comparison"><b>${esc(D.rank(f, k, list).replace(/ of .*/, ` of ${list.length}`))}</b><br>${esc(D.gap(f, k))} (${esc(D.showState(k))})</p></div>`).join('')}</div>
@@ -55,18 +55,6 @@ function page(f, list, zips, people) {
     </div>
     <footer class="fs-footer"><img src="${base}assets/logo.png" class="fs-logo" alt="Hawaiʻi Appleseed Center for Law &amp; Economic Justice"><span class="lg-src">Sources: ${esc([...new Set(groups.flatMap((g) => g.keys.map((k) => D.measureSource(k).replace(/ \(.*\)/, '').replace(/^Hawaii\b/, 'Hawaiʻi'))))].join('; '))}<br>hiappleseed.org/data-dashboard</span></footer>
   </main>`;
-}
-
-// The district on its island, with a ring around one too small to spot.
-function locator(f, list) {
-  const near = list.filter((a) => a.isle === f.isle); const squash = Math.cos((21 * Math.PI) / 180);
-  const polys = (a) => (a.geometry.type === 'Polygon' ? [a.geometry.coordinates] : a.geometry.coordinates);
-  const box = (areas) => { const p = areas.flatMap((a) => polys(a).flatMap((r) => r[0])); const xs = p.map((q) => q[0]); const ys = p.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
-  const [w, s, e, n] = box(near); const W = 190; const H = 130; const z = Math.min((W - 8) / ((e - w) * squash), (H - 8) / (n - s));
-  const x = (lon) => +((lon - w) * squash * z + (W - (e - w) * squash * z) / 2).toFixed(1); const y = (lat) => +((n - lat) * z + (H - (n - s) * z) / 2).toFixed(1);
-  const path = (a) => polys(a).flatMap((p) => p.map((r) => `M${r.map(([lon, lat]) => `${x(lon)} ${y(lat)}`).join('L')}Z`)).join('');
-  const b = box([f]); const r = Math.max(x(b[2]) - x(b[0]), y(b[1]) - y(b[3])) / 2;
-  return `<svg class="lg-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(f.title)} on the map"><path d="${near.filter((a) => a !== f).map(path).join('')}" fill="#fff" stroke="#b4cac6" stroke-width=".8"/><path d="${path(f)}" fill="#a5452f"/>${r < 13 ? `<circle cx="${(x(b[0]) + x(b[2])) / 2}" cy="${(y(b[1]) + y(b[3])) / 2}" r="${(r + 7).toFixed(1)}" fill="none" stroke="#1b292f" stroke-width="2"/>` : ''}</svg>`;
 }
 
 main().catch((e) => { console.error(e); root.innerHTML = '<p class="fs-error">The page did not load. Check your connection and reload it.</p>'; });

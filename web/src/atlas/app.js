@@ -246,13 +246,16 @@ const sheetUrl = (f) => `${import.meta.env.BASE_URL}factsheet.html?geo_id=${enco
 const SHEET = '<path d="M6 3.500h8l4 4v13H6zM13.500 3.500V8H18M9 12.500h6M9 16h6"/>'; const PERSON = '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20c.4-3.500 3.500-5.500 7.500-5.500s7.100 2 7.500 5.500"/>';
 const page = (href, sign, text) => make('a', { className: 'page', href, target: '_blank', rel: 'noopener' }, icon(sign), make('span', { textContent: text }));
 const pages = (f) => make('div', { className: 'pages' }, page(sheetUrl(f), SHEET, 'Fact sheet'), ...(f.rep ? [page(summaryUrl(f), PERSON, 'Legislator summary')] : []));
+// The picked area and the one it is compared with, on one printable page.
+const TWO = '<path d="M4 4.500h7v15H4zM13 4.500h7v15h-7zM6.500 9h2M6.500 12.500h2M15.500 9h2M15.500 12.500h2"/>';
+const both = (f) => (versus ? page(`${import.meta.env.BASE_URL}compare.html?level=${f.level}&a=${codeOf(f)}&b=${codeOf(versus)}`, TWO, 'Side-by-side sheet') : '');
 // With an area picked: the way to all its variables, its printable pages, and
 // back to the state. On phones the variables are further down the same page.
 function drawGo(f) {
   const box = $('go'); box.hidden = !f || isFull(); if (box.hidden) { box.replaceChildren(); return; }
   const open = make('button', { type: 'button', className: 'allvars', id: 'allvars', onclick: () => (wide.matches ? showFull(true) : $('lower').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })) }, make('span', { textContent: `All variables for ${f.title}` }), icon(wide.matches ? '<path d="M9 5l7 7-7 7"/>' : '<path d="M5 9l7 7 7-7"/>'));
   const shut = make('button', { type: 'button', className: 'shut', id: 'shut', title: 'Back to statewide', ariaLabel: `Close ${f.title} and go back to the state`, onclick: () => { pick(null); $('mapbox').querySelector('canvas')?.focus({ preventScroll: true }); } }, icon('<path d="M6 6l12 12M18 6L6 18"/>'));
-  box.replaceChildren(open, shut, pages(f));
+  const links = pages(f); links.append(both(f)); box.replaceChildren(open, shut, links);
 }
 // Every variable for the picked area, in place of the chart and the ranking.
 function fullList(f) {
@@ -336,7 +339,7 @@ function figures(f) {
   if (own) return list;
   // What the last column shows: the state, or another area at the same level.
   const sel = make('select', { id: 'versus', onchange: (e) => against(F.find((a) => String(a.id) === e.target.value)) }, make('option', { value: '', textContent: 'the state' }), ...F.filter((a) => a !== f).sort((a, b) => a.d - b.d).map((a) => make('option', { value: a.id, textContent: a.d ? `${a.d}: ${a.name}` : a.name, selected: a === versus })));
-  const box = document.createDocumentFragment(); box.append(make('label', { className: 'versus' }, 'Compare with', sel), list); return box;
+  const box = document.createDocumentFragment(); box.append(make('label', { className: 'versus' }, 'Compare with', sel), versus ? make('div', { className: 'pages' }, both(f)) : '', list); return box;
 }
 const covers = (f) => make('p', { className: 'src', textContent: `Covers ${f.places.replace(/^P(?=ortions? of)/, 'p')}.` });
 const about = (f) => (f.rep ? [make('p', { className: 'rep' }, make('b', { textContent: `${D.LEVELS[f.level].rep} ${f.rep.name}` }), ` (${f.rep.party})`)] : []);

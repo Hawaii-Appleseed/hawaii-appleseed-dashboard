@@ -39,7 +39,7 @@ export function generateFactSheetHTML(geo) {
           <h1 class="fs-header-title">${esc(geo.places || geo.name)}</h1>
           ${geo.covers ? `<p class="fs-covers">Covers ${esc(geo.covers.replace(/^P(?=ortions? of)/, 'p'))}.</p>` : ''}
         </div>
-        <button class="fs-print-btn" onclick="window.print()">${ICONS.download}<span>Save PDF</span></button>
+        <div class="fs-tools"><button class="fs-print-btn" onclick="window.print()">${ICONS.download}<span>Save PDF</span></button>${geo.compare ? `<a href="${esc(geo.compare)}">Compare with another</a>` : ''}</div>
       </div>
 
       <div class="fs-main">

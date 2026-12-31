@@ -15,6 +15,7 @@ h1, h3, .fs-stat-number, .fs-dyk-rate { font-family: Manrope, system-ui, sans-se
 .fs-header-title { font-size: 38px; line-height: 1.1; margin-top: 2px; text-wrap: balance; }
 .fs-covers { font-size: 14px; line-height: 1.4; color: var(--soft); margin-top: 7px; max-width: 62ch; }
 .fs-print-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; font: 600 15px Poppins, sans-serif; cursor: pointer; white-space: nowrap; }
+.fs-tools { display: grid; justify-items: center; gap: 9px; } .fs-tools a { font-size: 15px; font-weight: 600; color: inherit; text-underline-offset: 4px; }
 .fs-print-btn:hover { background: var(--soft); }
 .fs-print-btn:focus-visible { outline: 3px solid var(--clay); outline-offset: 2px; }
 
@@ -57,7 +58,7 @@ h1, h3, .fs-stat-number, .fs-dyk-rate { font-family: Manrope, system-ui, sans-se
   .fs-header, .fs-main, .fs-footer { padding-inline: 20px; }
 }
 @media screen and (max-width: 620px) {
-  .fs-header { grid-template-columns: 1fr; gap: 14px; } .fs-print-btn { justify-self: start; }
+  .fs-header { grid-template-columns: 1fr; gap: 14px; } .fs-tools { display: flex; align-items: center; gap: 18px; }
   .fs-header-title { font-size: 31px; }
   .fs-did-you-know, .fs-stats-row, .fs-grid { grid-template-columns: 1fr; } .fs-did-you-know { gap: 8px; }
   .fs-card li { font-size: 16px; } .fs-card h4 { font-size: 15px; }
@@ -69,6 +70,6 @@ h1, h3, .fs-stat-number, .fs-dyk-rate { font-family: Manrope, system-ui, sans-se
   @page { size: letter; margin: 0; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { background: #fff; }
-  .fs-print-btn { display: none; }
+  .fs-print-btn, .fs-tools { display: none; }
   .fact-sheet-container { margin: 0; border-radius: 0; box-shadow: none; height: 11in; }
 }
