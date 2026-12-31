@@ -245,8 +245,8 @@ function renderColumn(rootKey, tag, tagStyle, items, currentKey, placeholder) {
 // of sub-menus, and Escape backs out. Touch screens can't hover, so there a
 // tap on a trigger or a sub-menu row toggles it open (the `.open` class).
 const CAN_HOVER = window.matchMedia?.('(hover: hover)').matches ?? true;
-// Below 900px sub-menus unfold in place and open on click, even with a mouse.
-const NARROW = window.matchMedia?.('(max-width: 900px)');
+// Below 840px sub-menus unfold in place and open on click, even with a mouse.
+const NARROW = window.matchMedia?.('(max-width: 840px)');
 let menusBound = false;
 let focusTriggerAfterRender = null; // column whose trigger gets focus back after a keyboard pick
 
@@ -276,7 +276,7 @@ function focusItem(el) {
   else hideTooltip();
 }
 
-// Below 900px menus scroll and sub-menus unfold inside them; stop the menu at
+// Below 840px menus scroll and sub-menus unfold inside them; stop the menu at
 // the bottom of the screen so its last items can be scrolled to (on a phone
 // held sideways the bar leaves little room below it).
 function fitMenu(menu) {

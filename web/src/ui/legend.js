@@ -64,6 +64,7 @@ export function initLegend(variablesConfig, { embedded = false } = {}) {
   }
 
   initLegendFold(legend);
+  initLegendFit(legend);
 
   // The key's × clears the comparison (it is the only way to in an embed,
   // where the options menu is gone).
@@ -72,9 +73,11 @@ export function initLegend(variablesConfig, { embedded = false } = {}) {
   });
 
   // Remember the wealth table's open/closed state (it is redrawn with the key).
-  els.milKey.addEventListener('toggle', (e) => {
-    if (e.target.classList?.contains('key-tiers-wrap')) tiersOpen = e.target.open;
-  }, true);
+  // Clicks only: the toggle event also fires for tables opened by the code.
+  els.milKey.addEventListener('click', (e) => {
+    const wrap = e.target.closest('summary')?.parentElement;
+    if (wrap) tiersOpen = !wrap.open;
+  });
 
   els.relToggle?.addEventListener('change', (e) => setState({ showReliability: e.target.checked }));
   els.milToggle.addEventListener('change', (e) => {
@@ -359,17 +362,20 @@ function fallbackVariable() {
   return Object.keys(VARIABLES || {}).find((k) => k !== 'millionaires' && VARIABLES[k].show_in_dropdown) || 'alice_rate';
 }
 
-// Phones start with the table folded under its heading so the legend
-// doesn't cover the map; wider screens start with it open. Once the reader
+// Phones and short maps start with the table folded under its heading so the
+// legend doesn't cover the map; bigger maps start with it open. Once the reader
 // opens or closes it, that choice holds through legend redraws.
 const PHONE = typeof matchMedia === 'function' ? matchMedia('(max-width: 760px)') : null;
 let tiersOpen = null;
+// The legend with the table open is about 400px tall.
+const TIERS_MIN_H = 430;
+const tiersFit = () => !PHONE?.matches && !(els.legend?.parentElement?.clientHeight < TIERS_MIN_H);
 
 function tiersTable() {
   const rows = MILLIONAIRE_TIERS.map((t) =>
     `<tr><th scope="row">${t.range}</th><td>${t.people.toLocaleString('en-US')}</td><td>$${t.wealth.toFixed(1)}B</td></tr>`
   ).join('');
-  const open = tiersOpen ?? !PHONE?.matches;
+  const open = tiersOpen ?? tiersFit();
   return `<details class="key-tiers-wrap"${open ? ' open' : ''}>
       <summary>Statewide by wealth range, 2024</summary>
       <table class="key-tiers">
@@ -452,6 +458,7 @@ function updateCompareControl(varKey, level) {
 // between small and not small.
 const FOLD_MAX_W = 560;
 const FOLD_MAX_H = 520;
+const FOLD_SHORT_H = 280; // too short for the open legend at any width
 function initLegendFold(legend) {
   const wrap = legend.parentElement;
   const head = legend.querySelector('.legend-head');
@@ -475,7 +482,7 @@ function initLegendFold(legend) {
   });
   let small = null;
   new ResizeObserver(() => {
-    const now = wrap.clientWidth < FOLD_MAX_W && wrap.clientHeight < FOLD_MAX_H;
+    const now = (wrap.clientWidth < FOLD_MAX_W && wrap.clientHeight < FOLD_MAX_H) || wrap.clientHeight < FOLD_SHORT_H;
     if (now === small) return;
     small = now;
     legend.classList.toggle('can-fold', now);
@@ -484,4 +491,25 @@ function initLegendFold(legend) {
     // (fitHome does nothing once the reader has moved the map.)
     fitHome();
   }).observe(wrap);
+}
+
+// The legend grows up from the map's lower-left corner, under the zoom, reset
+// and search buttons. When it is tall enough to reach them it moves to their
+// right. Its height does not depend on which side it is on, so this settles.
+function initLegendFit(legend) {
+  const wrap = legend.parentElement;
+  const search = document.getElementById('area-search');
+  if (!wrap || !search || typeof ResizeObserver === 'undefined') return;
+  const GAP = 24; // the legend's 16px bottom margin, and 8px of air
+  const fit = () => {
+    const table = legend.querySelector('.key-tiers-wrap');
+    if (table && tiersOpen === null) table.open = tiersFit();
+    const reaches = legend.offsetHeight + GAP > wrap.clientHeight - (search.offsetTop + search.offsetHeight);
+    if (reaches === legend.classList.contains('beside-tools')) return;
+    legend.classList.toggle('beside-tools', reaches);
+    fitHome(); // the starting view clears the legend's box
+  };
+  const seen = new ResizeObserver(fit);
+  seen.observe(wrap);
+  seen.observe(legend);
 }

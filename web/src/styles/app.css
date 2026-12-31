@@ -541,10 +541,10 @@ select {
     transform: rotate(180deg);
   }
 }
-/* Sub-menus fly out on hover on wide screens. Below 900px they unfold in
+/* Sub-menus fly out on hover on wide screens. Below 840px they unfold in
    place, so hovering would collapse one as the pointer moves past it and
    make the rows jump; there a click opens them (sidebar.js). */
-@media (hover: hover) and (min-width: 901px) {
+@media (hover: hover) and (min-width: 841px) {
   .cascade-parent:hover > .cascade-menu {
     display: block;
   }
@@ -651,12 +651,13 @@ select {
   right: -10px;
 }
 
-/* Phones and portrait tablets: five columns no longer fit, so Geography takes
+/* Phones and portrait tablets (the Millionaire Report's frame is 892px wide on
+   a computer, so it keeps the one-row bar): five columns no longer fit, so Geography takes
    its own row and the four topics pair up, with the Map/Data switch in a band
    above. Menus stay under their own trigger (so hover still reaches them),
    the right-hand column's open leftwards, and sub-menus unfold in place
    instead of flying out sideways past the screen edge. */
-@media (max-width: 900px) {
+@media (max-width: 840px) {
   .main-tabs {
     position: static;
     align-self: flex-start;
@@ -729,7 +730,7 @@ select {
 /* Phones held sideways: the two-column bar would be taller than the screen
    and leave almost no map, so use three columns, drop the header row and
    tighten the controls to keep the bar to two short rows. */
-@media (max-width: 900px) and (max-height: 500px) {
+@media (max-width: 840px) and (max-height: 500px) {
   .controls-bar {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px 10px;
@@ -1023,6 +1024,19 @@ select {
 .map-legend.is-folded {
   width: auto;
   padding: 8px 12px;
+}
+
+/* initLegendFit (legend.js): tall enough to reach the zoom, reset and search
+   buttons, so it stands to the right of them. */
+.map-legend.beside-tools {
+  left: 54px;
+  max-width: calc(100% - 64px);
+}
+/* Never taller than the map. Embeds only: elsewhere the options menu pops up
+   out of the legend, and scrolling would clip it. */
+.is-embedded .map-legend {
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
 }
 
 .legend-title {
