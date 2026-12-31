@@ -188,10 +188,10 @@ function amount(k, d) {
 }
 // How far two areas are from each other, from the values as they are written,
 // so a reader who subtracts one from the other gets the same answer.
-export function apart(a, b, k) {
-  const d = { percentage: 1, minutes: 1, currency: 0 }[VARS[k].data_type] ?? 2;
-  return `${amount(k, +value(a, k).toFixed(d) - +value(b, k).toFixed(d))} apart`;
-}
+export const written = (k, v) => +v.toFixed({ percentage: 1, minutes: 1, currency: 0 }[VARS[k].data_type] ?? 2);
+export const apart = (a, b, k) => `${amount(k, written(k, value(a, k)) - written(k, value(b, k)))} apart`;
+// What goes before and after a typed number.
+export const units = (k) => ({ percentage: ['', '%'], minutes: ['', 'min'], currency: ['$', ''] }[VARS[k].data_type] || ['', '']);
 // How an area sits against the state, in words.
 export function gap(f, k) {
   const v = value(f, k); const s = stateValue(k);

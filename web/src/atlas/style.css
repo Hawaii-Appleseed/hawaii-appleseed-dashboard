@@ -85,7 +85,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 #lower{margin-top:6px}#lower>.src:first-child{padding:0 0 9px}
 .col{display:contents}
 .lh{display:flex;flex:none;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:4px;min-height:44px}
-.lh h3{font:600 16px/1.3 Poppins,sans-serif;letter-spacing:0}
+.lh .link{flex:none}.lh h3{font:600 16px/1.3 Poppins,sans-serif;letter-spacing:0}
 .link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;font-weight:500;color:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .rank{list-style:none;margin:0 -10px;padding:0 0 6px}
 .rank button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:6px 10px;border-radius:10px;line-height:1.25}
@@ -433,3 +433,13 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .data :is(.da-table,.da-full-table) td:first-child b{display:block;font-weight:600;line-height:1.3}.data :is(.da-table,.da-full-table) td:first-child small{font-size:14px;color:var(--soft)}
 .data .da-full-table td:first-child{min-width:210px;white-space:normal}
 .data .da-picked.da-picked>td{background:var(--ash);font-weight:600}
+
+/* A filter by value: its link on the dots' caption, its row under them, its line on them. */
+.dist .dk{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--soft)}.dk .link{min-height:32px;margin-block:-6px;font-size:15px;color:var(--ink)}
+.cut{display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px;margin-top:8px;font-size:15px;font-weight:600}.cut :is(select,.num){height:38px;border:0;border-radius:19px;background:color-mix(in srgb,var(--paper) 62%,transparent);color:var(--ink);font:600 15px Poppins,sans-serif}
+.cut select{padding:0 8px 0 11px;cursor:pointer}.cut .num{display:inline-flex;align-items:center;padding:0 1px 0 13px}.cut label{display:inline-flex;align-items:center;gap:1px;height:100%;cursor:text}.cut input{min-width:0;padding:0;border:0;outline:0;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}.cut .num:focus-within{outline:2px solid var(--ink)}
+.cut .many{flex:1 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums}.cut .shut{width:34px;height:36px}.cut .shut .ic{width:13px;height:13px}.none{padding:10px 0;font-size:16px}
+.strip .veil{fill:var(--sea);opacity:.72}.cutline{stroke:var(--ink);stroke-width:2;pointer-events:none}.knob{cursor:ew-resize;touch-action:none}.knob circle{fill:#fff;stroke:var(--ink);stroke-width:2}.strip.sliding{cursor:ew-resize}
+@media(max-width:799px){.cut :is(select,.num){height:44px;border-radius:22px}.cut input,.cut select{font-size:16px}.cut .shut{width:42px;height:42px}.dk .link{min-height:44px}}
+/* Stacked, the filter's own row is below the map, so the map says what it shows. */
+.only{display:none}@media(max-width:799px){.only{display:block;font-size:16px;font-weight:600}}

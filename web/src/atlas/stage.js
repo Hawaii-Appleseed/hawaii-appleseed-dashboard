@@ -28,6 +28,7 @@ function addPackProtocol() {
 
 const DEEP = '#b4cac6';
 const PLAIN = '#dfe4da'; // land under bars and circles
+const OUT = '#c5d2cd'; // areas a filter leaves out
 const GLOW = ['#ffffff', 0.6];
 const SHORE = '#2f3e46';
 const PICKED = '#1c6e6a';
@@ -70,7 +71,7 @@ function hatch(cross, alpha) { // the same two hatches as the old look
 export async function createStage(el, opts) {
   addPackProtocol();
   const [coast] = await Promise.all([fetchJson('/atlas/coast.json'), pack('look')]);
-  const S = { view: 'flat', island: opts.island || 'state', level: null, hover: null, picked: null, measure: null, height: null, paint: null, towns: null };
+  const S = { view: 'flat', island: opts.island || 'state', level: null, hover: null, picked: null, measure: null, height: null, paint: null, towns: null, out: [], shaky: null };
   let feats = []; let polys = []; let barFeats = [];
   const p0 = opts.padding();
   let small = Math.max(0.45, Math.min(1, (el.clientWidth - p0.left - p0.right) / 900)); // 1 on a laptop, about half on a phone
@@ -219,7 +220,7 @@ export async function createStage(el, opts) {
 
   function colors() {
     if (!S.paint) return; const plain = S.view === 'bars' || S.towns === 'only';
-    const c = S.towns === 'only' ? CIRCLE : step();
+    const c = S.towns === 'only' ? CIRCLE : S.out.length ? ['case', ['in', ['id'], ['literal', S.out]], OUT, step()] : step();
     map.setPaintProperty('fill', 'fill-color', plain ? PLAIN : c);
     map.setPaintProperty('bars', 'fill-extrusion-color', ['case', flagged, S.towns === 'only' ? '#e5a06c' : PICKED, c]);
     map.setPaintProperty('edges', 'line-opacity', 0.75);
@@ -227,6 +228,12 @@ export async function createStage(el, opts) {
     const rings = S.ring && S.view !== 'bars' && S.towns !== 'only';
     for (const id of ['ring-case', 'ring']) map.setLayoutProperty(id, 'visibility', rings ? 'visible' : 'none');
     if (rings) { const size = (add) => { const cls = S.ring.cuts.length ? ['step', ['get', S.ring.key], 0, ...S.ring.cuts.flatMap((b, i) => [b, (i + 1) * (5 / S.ring.cuts.length)])] : 3; const r = ['+', add, 3, ['*', 2.6, cls]]; return ['interpolate', ['linear'], ['zoom'], 6, ['*', 0.62, r], 9, r, 12, ['*', 1.7, r]]; }; map.setPaintProperty('ring', 'circle-radius', size(0)); map.setPaintProperty('ring-case', 'circle-radius', size(-1.2)); }
+  }
+
+  // Hatching and rings go only on the areas a filter keeps.
+  function filters() {
+    for (const n of [1, 2]) map.setFilter(`shaky-${n}`, ['in', ['id'], ['literal', (S.shaky?.[n] || []).filter((id) => !S.out.includes(id))]]);
+    for (const id of ['ring-case', 'ring']) map.setFilter(id, S.out.length ? ['!', ['in', ['id'], ['literal', S.out]]] : null);
   }
 
   const api = {
@@ -241,13 +248,13 @@ export async function createStage(el, opts) {
     },
     // measure key, its color steps, a second measure ({ key, cuts }) shown as
     // rings or bar height, shaky area ids by tier, and town circles
-    // (null, 'over' the colors, or 'only').
-    show({ measure, paint, second, shaky, towns, townFeats }) {
-      S.measure = measure; S.paint = paint; S.ring = second || null; S.height = second?.key || null; S.towns = towns; 
+    // (null, 'over' the colors, or 'only'). `out`: ids a filter leaves out.
+    show({ measure, paint, second, shaky, towns, townFeats, out }) {
+      S.measure = measure; S.paint = paint; S.ring = second || null; S.height = second?.key || null; S.towns = towns; S.out = out || []; S.shaky = shaky;
       if (townFeats && townFeats !== S.townFeats) { S.townFeats = townFeats; map.getSource('towns').setData(fc(townFeats.map(({ type, id, geometry, properties }) => ({ type, id, geometry, properties })))); }
-      for (const n of [1, 2]) map.setFilter(`shaky-${n}`, ['in', ['id'], ['literal', shaky?.[n] || []]]);
-      colors(); drawBars();
+      filters(); colors(); drawBars();
     },
+    leaveOut(ids) { S.out = ids; filters(); if (S.paint) colors(); },
     setIsland(i, ms) { S.island = i; api.setView(S.view, ms); },
     setView(v, ms = 1500) {
       resize(); S.view = v; hover(null); liftTo(v === 'terrain' ? LIFT[S.island] : 0, ms && ms * 0.9);

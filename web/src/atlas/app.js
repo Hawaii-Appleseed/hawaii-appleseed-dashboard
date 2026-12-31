@@ -34,6 +34,7 @@ let st = null;              // the map
 let picked = null; let versus = null; let hot = null; // versus: the area the picked one is set against, else the state
 let view = 'flat'; let isle = 'state';
 let high = true; let all = false;
+let cut = null;             // a filter on the variable shown: { side: 'min' or 'max', at }
 let marks = []; let dots = [];
 let embedded = false;
 const wide = matchMedia('(min-width:800px)');
@@ -90,6 +91,12 @@ const list = () => (byTown() ? towns || [] : F);
 function paint(k = M()) { const cuts = byTown() ? [] : D.cuts(F, k); return { cuts, colors: COLORS(RAMPS[getState().colorScheme] || RAMPS.clay, cuts.length + 1) }; }
 let now = { cuts: [], colors: ['#d0714a'] };
 const color = (v) => { let i = 0; while (i < now.cuts.length && v >= now.cuts[i]) i++; return now.colors[i]; };
+const cutting = () => !!cut && F.length > 1 && !byTown();
+// Compared as written, so an area shown as 40.0% counts as "at least 40%".
+const kept = (f) => { if (!cutting() || f.town) return true; const v = D.value(f, M()); if (v == null) return false; const n = D.written(M(), v); return cut.side === 'min' ? n >= cut.at : n <= cut.at; };
+const leftOut = () => (cutting() ? F.filter((f) => !kept(f)).map((f) => f.id) : []);
+const cutText = () => { const [pre, post] = D.units(M()); return `${pre}${cut.at.toLocaleString('en-US')}${post === 'min' ? ' min' : post} or ${cut.side === 'min' ? 'more' : 'less'}`; };
+const cutCount = () => `${F.filter(kept).length} of ${F.filter((f) => D.value(f, M()) != null).length}`;
 const sorted = (l) => l.filter((f) => D.value(f, M()) != null).sort((a, b) => D.value(b, M()) - D.value(a, M()));
 
 export async function start(root) {
@@ -135,6 +142,7 @@ async function onState(s, changed) {
     F = next; picked = null; versus = null; all = false; hot = null; if (want === 'state' && view === 'bars') view = 'flat';
     st?.setAreas(want, F); if (st) st.setView(view, st.S.view === view ? 0 : 900);
   }
+  if ('selectedVariable' in changed) cut = null; // a cutoff belongs to one variable
   if ('selectedVariable' in changed && s.compareVariable === s.selectedVariable) setState({ compareVariable: null });
   now = paint(); drawAll(); await syncMap(); setMarks();
 }
@@ -147,7 +155,7 @@ async function syncMap() {
   const k = only ? null : s.selectedVariable; const cmp = !only && s.compareVariable;
   const shaky = { 1: [], 2: [] };
   if (k && s.showReliability) for (const f of F) { const t = D.shaky(f, k); if (t) shaky[t].push(f.id); }
-  st.show({ measure: k || 'alice_rate', paint: now, second: cmp ? { key: cmp, cuts: D.cuts(F, cmp) } : null, shaky, towns: only ? 'only' : over ? 'over' : null, townFeats: towns });
+  st.show({ measure: k || 'alice_rate', paint: now, second: cmp ? { key: cmp, cuts: D.cuts(F, cmp) } : null, shaky, towns: only ? 'only' : over ? 'over' : null, townFeats: towns, out: leftOut() });
 }
 
 function pick(f, fromMap) {
@@ -186,13 +194,14 @@ function say(text, ms = 5000) { const w = $('wait'); w.textContent = text; w.hid
 // The address holds what is on screen, so a reload or a copied link opens it:
 //   var, layer, scheme, overlay, rel   as in state/urlSync.js
 //   area, with                         a district number, or a county's island
+//   min or max                         a filter on the variable's value
 //   isle, view, list, tab              where the map is, how it is drawn, which page
 let ready = false; let tabNow = 'map';
 const codeOf = (f) => String(f.d || f.isle);
 function linkHash() {
   const s = getState(); const p = stateParams();
   if (s.selectedVariable !== 'alice_rate' || /[?&]var=/.test(location.search)) p.set('var', s.selectedVariable);
-  if (picked && picked.level !== 'state') p.set('area', codeOf(picked)); if (versus) p.set('with', codeOf(versus));
+  if (picked && picked.level !== 'state') p.set('area', codeOf(picked)); if (versus) p.set('with', codeOf(versus)); if (cutting()) p.set(cut.side, cut.at);
   if (isle !== 'state') p.set('isle', isle); if (view !== 'flat') p.set('view', view); if (isFull()) p.set('list', '1'); if (tabNow === 'data') p.set('tab', 'data');
   return `#${p.toString().replace(/%2C/g, ',')}`;
 }
@@ -209,6 +218,7 @@ function fromLink(p) {
   if (byTown()) return p.get('view') === 'bars' ? 'bars' : 'flat';
   picked = find('area'); versus = picked && find('with') !== picked ? find('with') : null; full = !!picked && p.get('list') === '1';
   if (document.querySelector(`[data-isle="${CSS.escape(p.get('isle') || '')}"]`)) isle = p.get('isle'); else if (picked && picked.level !== 'county' && (!versus || versus.isle === picked.isle)) isle = picked.isle;
+  if (!p.get('var') || p.get('var') === M()) for (const side of ['min', 'max']) if (p.get(side) && Number.isFinite(+p.get(side))) cut = { side, at: +p.get(side) };
   const v = p.get('view'); return v === 'terrain' || (v === 'bars' && level() !== 'state') ? v : 'flat';
 }
 const openShare = (on) => { $('sharemenu').hidden = !on; $('share').setAttribute('aria-expanded', String(on)); if (on) { $('copySaid').textContent = 'Copy link'; $('linkBox').hidden = true; } };
@@ -220,7 +230,7 @@ async function copyLink() {
 }
 async function picture() {
   const b = $('saveImage'); const said = b.lastElementChild; if (b.disabled) return; b.disabled = true; said.textContent = 'Making the image';
-  try { await saveImage({ level: level(), areas: F, list: list(), towns, only: byTown(), over: !byTown() && getState().showMillionaires, picked, versus, isle, view, now, state: getState(), url: 'hiappleseed.org/data-dashboard' }); said.textContent = 'Image saved'; } catch (e) { console.error(e); said.textContent = 'The image could not be made'; }
+  try { await saveImage({ level: level(), areas: F, list: list(), towns, only: byTown(), over: !byTown() && getState().showMillionaires, picked, versus, isle, view, now, kept, side: cutting() ? cut.side : '', filter: cutting() ? `Showing ${cutCount()} ${D.LEVELS[level()].many}: ${cutText()}` : '', out: leftOut(), state: getState(), url: 'hiappleseed.org/data-dashboard' }); said.textContent = 'Image saved'; } catch (e) { console.error(e); said.textContent = 'The image could not be made'; }
   b.disabled = false; setTimeout(() => { said.textContent = 'Save as image'; }, 4000);
 }
 
@@ -283,8 +293,8 @@ function drawSide() {
   if (only) $('cap').textContent = towns ? `people on Wealth-X’s list, in ${towns.length} towns` : '';
   else if (f && isSlim()) $('cap').textContent = f.name;
   else if (f) $('cap').replaceChildren(make('span', { className: 'said', textContent: `${f.name}, ${D.measureYear(k)}` }), make('span', { className: 'heard', textContent: [' ', D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') }));
-  else if (plain) $('cap').textContent = `statewide, ${D.measureYear(k)}`;
-  else $('cap').replaceChildren(make('span', { className: 'said', textContent: `statewide, ${D.measureYear(k)}` }));
+  else if (plain) $('cap').textContent = `statewide, ${D.measureYear(k)}${cutting() ? `. Showing ${cutCount()}: ${cutText()}` : ''}`;
+  else $('cap').replaceChildren(make('span', { className: 'said', textContent: `statewide, ${D.measureYear(k)}` }), ...(cutting() ? [make('span', { className: 'only', ariaHidden: 'true', textContent: `${cutCount()} ${D.LEVELS[level()].many} at ${cutText()}` })] : []));
   fitSpot();
   if (!f) full = false; const beside = hasPicked(); drawGo(f && f.level !== 'state' && !only ? f : null);
   const held = $('lower').contains(document.activeElement) ? document.activeElement.dataset.k : null;
@@ -305,9 +315,9 @@ function rows(items, unit) {
   }));
 }
 function ranking() {
-  const items = sorted(F); if (!high) items.reverse(); const what = D.LEVELS[level()].many;
+  const items = sorted(F).filter(kept); if (!high) items.reverse(); const what = D.LEVELS[level()].many;
   const flip = make('button', { type: 'button', className: 'link', id: 'flip', textContent: high ? 'Show lowest first' : 'Show highest first', onclick: () => { high = !high; drawSide(); $('flip').focus(); } });
-  const out = [source(), make('div', { className: 'lh' }, make('h3', { textContent: `${high ? 'Highest' : 'Lowest'} ${what}` }), flip), rows(items)];
+  const out = [source(), make('div', { className: 'lh' }, make('h3', { textContent: cutting() ? `${what[0].toUpperCase()}${what.slice(1)} at ${cutText()}` : `${high ? 'Highest' : 'Lowest'} ${what}` }), flip), items.length ? rows(items) : make('p', { className: 'none', textContent: `No ${what} at ${cutText()}.` })];
   if (!wide.matches && !all && items.length > 6) out.push(make('button', { type: 'button', className: 'link', textContent: `Show all ${items.length}`, onclick: () => { all = true; drawSide(); } }));
   return out;
 }
@@ -377,8 +387,8 @@ function drawStrip() {
   $('dotKey').textContent = `Each dot is one ${D.LEVELS[level()].one}`;
   const share = D.tick(k, v[0] ?? 0).includes('%') ? ' share' : ''; $('lowEnd').textContent = `← Lower${share}`; $('highEnd').textContent = `Higher${share} →`;
   const lo = Math.min(...v), hi = Math.max(...v); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
-  const out = []; const cut = [lo, ...now.cuts, hi];
-  for (let i = 0; i + 1 < cut.length; i++) { const a = i ? x(cut[i]) : 0; const b = i + 2 === cut.length ? W : x(cut[i + 1]) - 1.5; out.push(svgEl('rect', { x: a, y: base + 4, width: Math.max(0, b - a), height: 7, fill: now.colors[i] })); }
+  const out = []; const ends = [lo, ...now.cuts, hi];
+  for (let i = 0; i + 1 < ends.length; i++) { const a = i ? x(ends[i]) : 0; const b = i + 2 === ends.length ? W : x(ends[i + 1]) - 1.5; out.push(svgEl('rect', { x: a, y: base + 4, width: Math.max(0, b - a), height: 7, fill: now.colors[i] })); }
   // Round numbers on the scale: closer together if fewer than two fit.
   let ticks = [];
   for (const parts of [3.4, 5, 8]) {
@@ -396,11 +406,56 @@ function drawStrip() {
     put = []; for (const f of [...items].sort((a, b) => D.value(a, k) - D.value(b, k))) { let cx = x(D.value(f, k)); const way = cx > W / 2 ? -1 : 1; let cy = base - r - 1; while (put.some((q) => Math.hypot(q.cx - cx, q.cy - cy) < 2 * r + 0.8)) { cy -= 1; if (r < 3.4 && cy < 17 + r) { cy = base - r - 1; cx += way * (2 * r + 0.8); } } put.push({ f, cx, cy }); }
     if (r < 3.4 || Math.min(...put.map((q) => q.cy)) > 17 + r) break;
   }
-  dots = put.map((q) => ({ ...q, r, c: svgEl('circle', { cx: q.cx, cy: q.cy, r, fill: color(D.value(q.f, k)), stroke: 'currentColor', 'stroke-opacity': 0.35, 'stroke-width': 0.8 }) }));
-  svg.replaceChildren(...out, ...dots.map((d) => d.c));
-  svg.setAttribute('aria-label', `${D.measureName(k)} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.show(k, lo)} to ${D.show(k, hi)}. State: ${D.showState(k)}.`); lightStrip();
+  dots = put.map((q) => ({ ...q, r, c: svgEl('circle', { cx: q.cx, cy: q.cy, r, fill: color(D.value(q.f, k)), stroke: 'currentColor', 'stroke-opacity': 0.35, 'stroke-width': 0.8, opacity: kept(q.f) ? 1 : 0.22 }) }));
+  scaleOf = { lo, hi, W }; const line = [];
+  if (cutting()) {
+    const cx = Math.max(9, Math.min(W - 9, x(cut.at))); const [a, b] = cut.side === 'min' ? [0, cx] : [cx, W];
+    out.push(svgEl('rect', { x: a, y: base + 4, width: b - a, height: 7, class: 'veil' }));
+    const knob = svgEl('g', { class: 'knob' }); knob.append(svgEl('rect', { x: cx - 18, y: base - 4, width: 36, height: 24, fill: 'transparent' }), svgEl('circle', { cx, cy: base + 7.5, r: 8 })); line.push(svgEl('line', { x1: cx, x2: cx, y1: 20, y2: base + 7, class: 'cutline' }), knob);
+  }
+  svg.replaceChildren(...out, ...dots.map((d) => d.c), ...line); drawCut();
+  svg.setAttribute('aria-label', `${D.measureName(k)} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.show(k, lo)} to ${D.show(k, hi)}. State: ${D.showState(k)}.${cutting() ? ` Showing ${cutCount()}: ${cutText()}.` : ''}`); lightStrip();
 }
-function lightStrip() { for (const d of dots) { const on = d.f === hot || d.f === picked || d.f === versus; d.c.setAttribute('r', on ? Math.max(8, d.r) : d.r); d.c.setAttribute('stroke-opacity', on ? 1 : 0.35); d.c.setAttribute('stroke-width', on ? 2.4 : 0.8); if (on) d.c.parentNode?.append(d.c); } }
+function lightStrip() { for (const d of dots) { const on = d.f === hot || d.f === picked || d.f === versus; d.c.setAttribute('r', on ? Math.max(8, d.r) : d.r); d.c.setAttribute('stroke-opacity', on ? 1 : 0.35); d.c.setAttribute('stroke-width', on ? 2.4 : 0.8); if (on) d.c.parentNode?.insertBefore(d.c, $('strip').querySelector('.cutline')); } }
+
+// ── A filter: only the areas at or past a number ───────────────────────────
+// Set by typing or by dragging the line on the dots. The rest fade on the map
+// and the dots, and leave the ranking.
+let scaleOf = null;
+const round = (raw) => { const p = 10 ** Math.floor(Math.log10(raw || 1)); return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= raw * 0.999); };
+const toStep = (v, step) => +(Math.round(v / step) * step).toPrecision(9);
+const cutStep = () => Math.max(round((scaleOf.hi - scaleOf.lo) / 100), D.units(M())[0] ? 1 : 0.01);
+function drawCut() {
+  const on = cutting(); $('cut').hidden = !on; $('filter').hidden = on; $('filter').title = `Show only ${D.LEVELS[level()].many} above or below a number`; if (!on) return;
+  const [pre, post] = D.units(M()); $('cutSide').value = cut.side; $('cutPre').textContent = pre; $('cutPost').textContent = post;
+  const box = $('cutAt'); if (document.activeElement !== box || dragging) box.value = cut.at.toLocaleString('en-US', { maximumFractionDigits: 2 }); box.style.width = `${Math.max(2, box.value.length) + 0.3}ch`;
+  $('cutMany').replaceChildren(cutCount(), make('span', { className: 'heard', textContent: ` ${D.LEVELS[level()].many}` }));
+}
+let dragging = false;
+function setCut(next) { cut = next; drawSide(); drawStrip(); st?.leaveOut(leftOut()); if (!dragging) { setMarks(); keepLink(); } }
+function startCut() {
+  const v = F.map((f) => D.value(f, M())).filter((n) => n != null).sort((a, b) => a - b); const s = D.isTotal(M()) ? null : D.stateValue(M());
+  setCut({ side: 'min', at: toStep(s ?? v[v.length >> 1], round((v.at(-1) - v[0]) / 8)) }); $('cutAt').focus(); $('cutAt').select();
+}
+function endCut() { setCut(null); $('filter').focus({ preventScroll: true }); }
+function bindCut() {
+  $('filter').onclick = startCut; $('cutOff').onclick = endCut;
+  $('cutSide').onchange = (e) => setCut({ ...cut, side: e.target.value });
+  const box = $('cutAt'); const typed = () => { const t = box.value.replace(/[^0-9.]/g, ''); return t && Number.isFinite(+t) ? +t : null; };
+  box.oninput = () => { const at = typed(); if (at != null) setCut({ ...cut, at }); }; box.onblur = () => { if (cutting()) drawCut(); };
+  box.onkeydown = (e) => {
+    const way = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (e.key === 'Enter') box.blur(); if (e.key === 'Escape') { e.stopPropagation(); endCut(); } if (!way) return;
+    e.preventDefault(); const step = cutStep(); const at = Math.max(0, toStep(cut.at + way * step, step)); box.value = at.toLocaleString('en-US', { maximumFractionDigits: 2 }); setCut({ ...cut, at });
+  };
+  // The strip itself holds the pointer, since the line is drawn anew as it moves.
+  const strip = $('strip'); let frame = 0; let at = 0;
+  strip.addEventListener('pointerdown', (e) => {
+    if (e.button || !e.target.closest('.knob')) return; e.preventDefault(); strip.setPointerCapture(e.pointerId); dragging = true; strip.classList.add('sliding'); st?.hover(null);
+    const move = (m) => { const { lo, hi, W } = scaleOf; const px = m.clientX - strip.getBoundingClientRect().left; const step = cutStep(); at = Math.max(lo - step, Math.min(hi + step, lo + ((px - 9) / (W - 18)) * (hi - lo))); at = Math.max(0, toStep(at, step)); frame ||= requestAnimationFrame(() => { frame = 0; if (cut && cut.at !== at) setCut({ ...cut, at }); }); };
+    const end = () => { strip.removeEventListener('pointermove', move); for (const t of ['pointerup', 'pointercancel']) strip.removeEventListener(t, end); if (frame) { cancelAnimationFrame(frame); frame = 0; cut = { ...cut, at }; } strip.classList.remove('sliding'); setTimeout(() => { dragging = false; if (cut) setCut(cut); }); };
+    strip.addEventListener('pointermove', move); strip.addEventListener('pointerup', end); strip.addEventListener('pointercancel', end);
+  });
+}
 const nearest = (e) => { const b = $('strip').getBoundingClientRect(); const px = e.clientX - b.left, py = e.clientY - b.top; let best = null, bd = 26; for (const d of dots) { const q = Math.hypot(d.cx - px, d.cy - py); if (q < bd) { bd = q; best = d; } } return best?.f || null; };
 
 function drawKey() {
@@ -415,9 +470,9 @@ function drawKey() {
 
 function setMarks() {
   if (!st) return; const only = byTown(); const s = getState(); const k = M(); let use;
-  const here = list().filter((f) => isle === 'state' || f.isle === isle);
+  const here = list().filter((f) => (isle === 'state' || f.isle === isle) && kept(f));
   if (picked && !only) use = [[picked, ''], ...(versus ? [[versus, '']] : [])]; else if (level() === 'state' && !only) use = [];
-  else { const o = sorted(here); use = o.length ? [[o[0], o.length > 1 ? (only ? 'Most ' : 'Highest ') : '']] : []; if (o.length > 1 && !only && $('mapbox').clientWidth >= 560) use.push([o.at(-1), 'Lowest ']); }
+  else { const o = sorted(here); use = o.length ? [[o[0], o.length > 1 ? (only ? 'Most ' : 'Highest ') : '']] : []; if (o.length > 1 && !only && (cutting() ? cut.side === 'max' : $('mapbox').clientWidth >= 560)) use.push([o.at(-1), 'Lowest ']); if (cutting() && use.length > 1) use.shift(); } // a filter leaves one true end
   const second = !only && view === 'bars' ? s.compareVariable : null;
   marks.forEach((m) => m.el.remove());
   marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
@@ -724,9 +779,10 @@ function bind() {
   $('second').onchange = (e) => setState({ compareVariable: e.target.value || null });
   $('zoom').onclick = (e) => { const b = e.target.closest('[data-zoom]'); if (b) st?.zoom(+b.dataset.zoom); };
   $('reset').onclick = () => { unpick(); go('flat', 'state'); };
-  $('strip').onpointermove = (e) => { const f = nearest(e); if (st) st.hover(f); else onHover(f); };
+  bindCut();
+  $('strip').onpointermove = (e) => { if (dragging) return; const f = nearest(e); if (st) st.hover(f); else onHover(f); };
   $('strip').onpointerleave = () => (st ? st.hover(null) : onHover(null));
-  $('strip').onclick = (e) => { const f = nearest(e); if (f) pick(f); };
+  $('strip').onclick = (e) => { if (dragging || e.target.closest('.knob')) return; const f = nearest(e); if (f) pick(f); };
   $('fold').onclick = (e) => { e.stopPropagation(); fold(!slim); };
   $('fold').dataset.size = 'side'; $('app').addEventListener('pointerdown', grab); $('app').addEventListener('keydown', nudge);
   $('gripSide').ondblclick = () => { want = 0; resized(); };

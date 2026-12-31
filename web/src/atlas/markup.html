@@ -68,9 +68,14 @@
     <p class="geo">Geography</p>
     <div class="levels" id="levels" role="group" aria-label="Areas on the map"></div>
     <div class="dist" id="dist">
-      <p id="dotKey"></p>
+      <p class="dk"><span id="dotKey"></span><button type="button" class="link" id="filter">Filter</button></p>
       <svg class="strip" id="strip" role="img"></svg>
       <p class="ends" aria-hidden="true"><span id="lowEnd"></span><span id="highEnd"></span></p>
+      <div class="cut" id="cut" role="group" aria-label="Filter" hidden>
+        <select id="cutSide" aria-label="Above or below"><option value="min">At least</option><option value="max">At most</option></select>
+        <span class="num"><label><span id="cutPre"></span><input id="cutAt" type="text" inputmode="decimal" autocomplete="off" aria-label="Cutoff"><span id="cutPost"></span></label><button type="button" class="shut" id="cutOff" title="Remove the filter" aria-label="Remove the filter"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+        <span class="many" id="cutMany" role="status"></span>
+      </div>
     </div>
     <div class="key" id="key"></div>
     <p class="scale" id="scale" aria-hidden="true"></p>

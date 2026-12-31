@@ -17,7 +17,7 @@ export async function saveImage(o) {
     const s = o.state; const cmp = !o.only && s.compareVariable; const shaky = { 1: [], 2: [] };
     if (!o.only && s.showReliability) for (const f of o.areas) { const t = D.shaky(f, s.selectedVariable); if (t) shaky[t].push(f.id); }
     stage.setAreas(o.level, o.areas);
-    stage.show({ measure: o.only ? 'alice_rate' : s.selectedVariable, paint: o.now, second: cmp ? { key: cmp, cuts: D.cuts(o.areas, cmp) } : null, shaky, towns: o.only ? 'only' : o.over ? 'over' : null, townFeats: o.towns });
+    stage.show({ measure: o.only ? 'alice_rate' : s.selectedVariable, paint: o.now, second: cmp ? { key: cmp, cuts: D.cuts(o.areas, cmp) } : null, shaky, towns: o.only ? 'only' : o.over ? 'over' : null, townFeats: o.towns, out: o.out });
     stage.setView(o.view, 0); if (o.picked) stage.pick(o.picked); if (o.versus) stage.also(o.versus);
     await new Promise((ok) => { stage.map.once('idle', ok); setTimeout(ok, 8000); });
     const map = await stage.still();
@@ -58,7 +58,7 @@ async function compose(g, o, stage) {
     cuts.forEach((c, i) => { const t = short(c); const x = (i + 1) * w; const half = g.measureText(t).width / 2; if (x - half < end || x + half > last) return; end = x + half + 12; label([x, t, 'center']); });
     g.textAlign = 'left'; y += 82;
   }
-  const notes = []; const cmp = !o.only && o.state.compareVariable;
+  const notes = o.filter ? [o.filter] : []; const cmp = !o.only && o.state.compareVariable;
   if (cmp) notes.push(`${o.view === 'bars' ? 'Bar height' : 'Rings'}: ${D.measureName(cmp)}`); if (o.over) notes.push('Circles: people on Wealth-X’s list'); if (!o.only && o.state.showReliability && D.hasMoe(k)) notes.push('Hatching: rough Census estimate');
   font(500, 21, TEXT); for (const line of notes.flatMap((t) => wrap(t, COL))) { if (y > 606) break; write(line, LEFT, y); y += 27; }
 
@@ -70,8 +70,8 @@ async function compose(g, o, stage) {
   } catch (e) { console.error(e); }
 
   // Labels, as on the page: the picked areas, or the highest and the lowest
-  const here = (o.only ? o.list : o.areas).filter((a) => D.value(a, k) != null && (o.isle === 'state' || a.isle === o.isle)).sort((a, b) => D.value(b, k) - D.value(a, k));
-  const marks = f && !o.only ? [[f, ''], ...(v ? [[v, '']] : [])] : o.level === 'state' && !o.only ? [] : [[here[0], o.only ? 'Most ' : 'Highest '], ...(here.length > 1 && !o.only ? [[here.at(-1), 'Lowest ']] : [])].filter(([a]) => a);
+  const here = (o.only ? o.list : o.areas).filter((a) => D.value(a, k) != null && (o.isle === 'state' || a.isle === o.isle) && o.kept(a)).sort((a, b) => D.value(b, k) - D.value(a, k));
+  const marks = f && !o.only ? [[f, ''], ...(v ? [[v, '']] : [])] : o.level === 'state' && !o.only ? [] : [[here[0], o.only ? 'Most ' : 'Highest '], ...(here.length > 1 && !o.only ? [[here.at(-1), 'Lowest ']] : [])].filter(([a], i, both) => a && !(both.length > 1 && o.side && i === (o.side === 'min' ? 1 : 0)));
   const taken = [];
   for (const [a, lead] of marks) {
     const p = stage.anchor(a); font(800, 25, TITLE); const top = `${lead}${D.showArea(k, a)}`; const tw = g.measureText(top).width; font(500, 21, TEXT); const lines = wrap(a.name, 290); const w = Math.max(tw, ...lines.map((l) => g.measureText(l).width)) + 32; const h = 48 + lines.length * 27;
