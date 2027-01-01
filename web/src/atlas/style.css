@@ -449,5 +449,5 @@ svg path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;str
 .was{display:block;font-size:15px;line-height:1.4}.also .dim{color:var(--soft);font-weight:400!important;opacity:.75}
 @media(max-width:799px){.geo{z-index:1}.geo .link{min-height:44px;margin-block:-12px}.was{font-weight:600}}
 .key p>.still{border-radius:50%;background:#dfe6e2;border-color:#1b292f59;box-shadow:none}
-.wait span{max-width:330px;padding:11px 16px;border-radius:12px;background:#fff;box-shadow:0 4px 18px #1b292f2e;line-height:1.4}
+.wait{z-index:6}.wait span{max-width:330px;padding:11px 16px;border-radius:12px;background:#fff;box-shadow:0 4px 18px #1b292f2e;line-height:1.4}
 @media(max-width:799px){.wait span{transform:translateY(130px)}}
