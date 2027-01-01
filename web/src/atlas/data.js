@@ -22,13 +22,16 @@ let GROUPS = {};
 let CATEGORIES = {};
 let REPS = {};
 let stateProps = {};
+let EARLIER = null; // public/data/change.json, from scripts/build_history.py
 
 export async function initData(config, reps) {
   VARS = config.variables;
   GROUPS = config.dropdown_groups || {};
   CATEGORIES = config.info_panel_categories || {};
   REPS = reps || {};
-  stateProps = (await loadLayer('state')).features[0].properties;
+  // Without the earlier figures the page works as before, only without "Change over time".
+  const [state, earlier] = await Promise.all([loadLayer('state'), fetchJson('/data/change.json').catch(() => null)]);
+  stateProps = state.features[0].properties; EARLIER = earlier;
 }
 
 // ── Areas ──────────────────────────────────────────────────────────────────
@@ -69,9 +72,42 @@ function area(f, id, level) {
     if (!Number.isNaN(moe)) properties[`${k}_moe`] = moe;
     if (v.data_type === 'text' && p[k] != null) properties[`${k}_text`] = String(p[k]);
   }
+  addChange(properties, level, d, String(p.GEOID || p.geoid).slice(-3));
   const [cx, cy] = middle(f.geometry);
   Object.assign(properties, { cx, cy });
   return { type: 'Feature', id, geometry: f.geometry, properties, level, d, isle, rep, places, title, name: placeNames[level]?.[d] || (places ? shortPlaces(places) : title) };
+}
+
+// ── Change over time ───────────────────────────────────────────────────────
+// Each area also carries the change in a measure under "<measure>~", worked out
+// from the values as they are written, so "9.4% to 10.0%" is always "+0.6".
+export const changeKey = (k) => `${k}~`;
+function addChange(props, level, d, county) {
+  const code = level === 'state' ? 'state' : level === 'county' ? county : d;
+  for (const [k, at] of Object.entries(EARLIER?.measures || {})) { const was = at[level]?.[code]; if (was && props[k] != null && VARS[k]) props[changeKey(k)] = +(written(k, props[k]) - written(k, was[0])).toFixed(2); }
+}
+const codeIn = (f) => (f.level === 'state' ? 'state' : f.level === 'county' ? String(f.properties.GEOID).slice(-3) : f.d);
+const earlier = (f, k) => EARLIER?.measures[k]?.[f.level]?.[codeIn(f)] || null;
+export const hasChange = (k, level) => !!EARLIER?.measures[k] && (!level || !!Object.keys(EARLIER.measures[k][level] || {}).length);
+export const change = (f, k) => f.properties[changeKey(k)] ?? null;
+// Bigger than its margin of error. ALICE figures come without margins.
+export const isClear = (f, k) => { const w = earlier(f, k); return !!w && (w[1] == null ? change(f, k) !== 0 : Math.abs(change(f, k)) > w[1]); };
+export const changeMargin = (f, k) => earlier(f, k)?.[1] ?? null;
+export const periods = (k) => EARLIER[VARS[k].data_source === 'alice' ? 'alice' : 'census'];
+export const inDollars = (k) => VARS[k].data_type === 'currency';
+const signed = (n, text) => (n > 0 ? `+${text}` : n < 0 ? `−${text}` : text);
+export function showChange(k, n, unit = true) {
+  if (n == null) return 'No data'; const a = Math.abs(n);
+  return signed(n, { percentage: () => `${a.toFixed(1)}${unit ? ' points' : ''}`, currency: () => `$${us(Math.round(a))}`, minutes: () => `${a.toFixed(1)}${unit ? ' min' : ''}` }[VARS[k].data_type]?.() || a.toFixed(2));
+}
+export const changeUnit = (k) => ({ percentage: 'points ', minutes: 'minutes ' }[VARS[k].data_type] || '');
+export const showEarlier = (f, k) => show(k, earlier(f, k)[0]);
+export const tickChange = (k, v) => signed(+v.toPrecision(6), tick(k, Math.abs(v)).replace(/%| min/, ''));
+// Two steps down and two up, split at a round number near the middle of the clear changes.
+export function changeCuts(list, k) {
+  const v = list.filter((f) => isClear(f, k)).map((f) => Math.abs(change(f, k))).sort((a, b) => a - b); if (!v.length) return [0];
+  const m = v[v.length >> 1]; const p = 10 ** Math.floor(Math.log10(m)); const c = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((n) => n * p).reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
+  return v.at(-1) > c ? [-c, 0, c] : [0];
 }
 
 // ── Finding an area ────────────────────────────────────────────────────────

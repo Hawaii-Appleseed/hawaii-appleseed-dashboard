@@ -14,10 +14,10 @@ export async function saveImage(o) {
   let stage = null;
   try {
     stage = await createStage(box, { still: true, island: o.isle, padding: () => ({ left: LEFT + COL + 40, right: 50, top: 90, bottom: 116 }), onHover() {}, onPick() {} });
-    const s = o.state; const cmp = !o.only && s.compareVariable; const shaky = { 1: [], 2: [] };
-    if (!o.only && s.showReliability) for (const f of o.areas) { const t = D.shaky(f, s.selectedVariable); if (t) shaky[t].push(f.id); }
+    const s = o.state; const cmp = !o.only && !o.since && s.compareVariable; const shaky = { 1: [], 2: [] };
+    if (!o.only && !o.since && s.showReliability) for (const f of o.areas) { const t = D.shaky(f, s.selectedVariable); if (t) shaky[t].push(f.id); }
     stage.setAreas(o.level, o.areas);
-    stage.show({ measure: o.only ? 'alice_rate' : s.selectedVariable, paint: o.now, second: cmp ? { key: cmp, cuts: D.cuts(o.areas, cmp) } : null, shaky, towns: o.only ? 'only' : o.over ? 'over' : null, townFeats: o.towns, out: o.out });
+    stage.show({ measure: o.only ? 'alice_rate' : o.measure || s.selectedVariable, paint: o.now, second: cmp ? { key: cmp, cuts: D.cuts(o.areas, cmp) } : null, shaky, towns: o.only ? 'only' : o.over ? 'over' : null, townFeats: o.towns, out: o.out });
     stage.setView(o.view, 0); if (o.picked) stage.pick(o.picked); if (o.versus) stage.also(o.versus);
     await new Promise((ok) => { stage.map.once('idle', ok); setTimeout(ok, 8000); });
     const map = await stage.still();
@@ -41,40 +41,40 @@ async function compose(g, o, stage) {
 
   // Title, number, place
   let y = 0; font(800, 48, TITLE); g.letterSpacing = '-1px'; for (const line of wrap(D.measureName(k), COL)) { y += y ? 54 : 88; write(line, LEFT, y); }
-  const total = o.only ? o.towns.reduce((n, t) => n + t.properties.millionaires, 0).toLocaleString('en-US') : f ? D.showArea(k, f) : D.showState(k);
+  const total = o.only ? o.towns.reduce((n, t) => n + t.properties.millionaires, 0).toLocaleString('en-US') : o.since ? o.since.big : f ? D.showArea(k, f) : D.showState(k);
   let size = 124; do { font(800, size, TITLE); size -= 4; } while (g.measureText(total).width > COL && size > 50);
   g.letterSpacing = '-4px'; y += size + 12; write(total, LEFT - 4, y); g.letterSpacing = '0px';
-  const place = o.only ? 'people on Wealth-X’s list' : f ? f.name : 'Statewide'; const year = D.measureYear(k);
+  const place = o.only ? 'people on Wealth-X’s list' : f ? f.name : 'Statewide'; const year = o.since ? o.since.unit + o.since.stood : D.measureYear(k);
   font(600, 30, TEXT); y += 16; for (const line of wrap(place, COL)) { y += 38; write(line, LEFT, y); }
-  font(500, 24, TEXT); const under = o.only ? [year] : [f && f.name !== f.title ? `${f.title}, ${year}` : year, v ? `${v.title}: ${D.showArea(k, v)}` : '', f && f.level !== 'state' ? `State: ${D.showState(k)}` : ''];
+  font(500, 24, TEXT); const under = o.only ? [year] : [f && f.name !== f.title ? `${f.title}, ${year}` : year, v ? `${v.title}: ${D.showArea(k, v)}` : '', o.since ? [o.since.from, o.since.sure].join(' ') : f && f.level !== 'state' ? `State: ${D.showState(k)}` : ''];
   for (const line of under.filter(Boolean).flatMap((t) => wrap(t, COL))) { y += 35; write(line, LEFT, y, SOFT); }
 
   // Color key
-  const vals = o.only ? [] : o.areas.map((a) => D.value(a, k)).filter((x) => x != null); y = Math.max(y + 44, 440);
+  const vals = o.only ? [] : o.areas.map(o.val).filter((x) => x != null); y = Math.max(y + 44, 440);
   if (vals.length > 1) {
-    const short = (x) => D.tick(k, +x.toPrecision(3)); const { colors, cuts } = o.now; const w = COL / colors.length; colors.forEach((c, i) => { g.fillStyle = c; g.fillRect(LEFT + i * w, y, w - 2, 20); });
+    const short = (x) => (o.since ? D.tickChange : D.tick)(k, +x.toPrecision(3)); const { colors, cuts } = o.key; const w = COL / colors.length; colors.forEach((c, i) => { g.fillStyle = c; g.fillRect(LEFT + i * w, y, w - 2, 20); });
     font(500, 22, TEXT); let end = -99; const ends = [[0, short(Math.min(...vals)), 'left'], [COL, short(Math.max(...vals)), 'right']]; const last = COL - g.measureText(ends[1][1]).width - 12;
     const label = ([x, t, side]) => { g.textAlign = side; write(t, LEFT + x, y + 46, SOFT); }; ends.forEach(label); end = g.measureText(ends[0][1]).width + 12;
     cuts.forEach((c, i) => { const t = short(c); const x = (i + 1) * w; const half = g.measureText(t).width / 2; if (x - half < end || x + half > last) return; end = x + half + 12; label([x, t, 'center']); });
     g.textAlign = 'left'; y += 82;
   }
-  const notes = o.filter ? [o.filter] : []; const cmp = !o.only && o.state.compareVariable;
-  if (cmp) notes.push(`${o.view === 'bars' ? 'Bar height' : 'Rings'}: ${D.measureName(cmp)}`); if (o.over) notes.push('Circles: people on Wealth-X’s list'); if (!o.only && o.state.showReliability && D.hasMoe(k)) notes.push('Hatching: rough Census estimate');
+  const notes = o.filter ? [o.filter] : []; const cmp = !o.only && !o.since && o.state.compareVariable; if (o.gray) notes.push('Gray: within the margin of error'); if (/estimates/.test(o.note)) notes.push('Earlier district numbers are estimates');
+  if (cmp) notes.push(`${o.view === 'bars' ? 'Bar height' : 'Rings'}: ${D.measureName(cmp)}`); if (o.over) notes.push('Circles: people on Wealth-X’s list'); if (!o.only && !o.since && o.state.showReliability && D.hasMoe(k)) notes.push('Hatching: rough Census estimate');
   font(500, 21, TEXT); for (const line of notes.flatMap((t) => wrap(t, COL))) { if (y > 606) break; write(line, LEFT, y); y += 27; }
 
   // Source and logo
-  font(500, 19, TEXT); write(`Source: ${D.measureSource(k)}`, LEFT, H - 64, SOFT); write(o.url, LEFT, H - 36, SOFT);
+  font(500, 19, TEXT); write(`Source: ${o.since ? o.note.split('. ')[0] : D.measureSource(k)}`, LEFT, H - 64, SOFT); write(o.url, LEFT, H - 36, SOFT);
   try {
     const img = new Image(); img.src = `${import.meta.env.BASE_URL}assets/logo.png`; await img.decode(); const w = 230; const h = (w * img.height) / img.width;
     const t = document.createElement('canvas'); t.width = w * SCALE; t.height = h * SCALE; const x = t.getContext('2d'); x.drawImage(img, 0, 0, t.width, t.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = INK; x.fillRect(0, 0, t.width, t.height); g.drawImage(t, W - w - 44, H - h - 28, w, h);
   } catch (e) { console.error(e); }
 
   // Labels, as on the page: the picked areas, or the highest and the lowest
-  const here = (o.only ? o.list : o.areas).filter((a) => D.value(a, k) != null && (o.isle === 'state' || a.isle === o.isle) && o.kept(a)).sort((a, b) => D.value(b, k) - D.value(a, k));
-  const marks = f && !o.only ? [[f, ''], ...(v ? [[v, '']] : [])] : o.level === 'state' && !o.only ? [] : [[here[0], o.only ? 'Most ' : 'Highest '], ...(here.length > 1 && !o.only ? [[here.at(-1), 'Lowest ']] : [])].filter(([a], i, both) => a && !(both.length > 1 && o.side && i === (o.side === 'min' ? 1 : 0)));
+  const here = (o.only ? o.list : o.areas).filter((a) => o.val(a) != null && (!o.since || D.isClear(a, k)) && (o.isle === 'state' || a.isle === o.isle) && o.kept(a)).sort((a, b) => o.val(b) - o.val(a));
+  const marks = f && !o.only ? [[f, ''], ...(v ? [[v, '']] : [])] : o.level === 'state' && !o.only ? [] : o.since ? o.ends(here, o.val) : [[here[0], o.only ? 'Most ' : 'Highest '], ...(here.length > 1 && !o.only ? [[here.at(-1), 'Lowest ']] : [])].filter(([a], i, both) => a && !(both.length > 1 && o.side && i === (o.side === 'min' ? 1 : 0)));
   const taken = [];
   for (const [a, lead] of marks) {
-    const p = stage.anchor(a); font(800, 25, TITLE); const top = `${lead}${D.showArea(k, a)}`; const tw = g.measureText(top).width; font(500, 21, TEXT); const lines = wrap(a.name, 290); const w = Math.max(tw, ...lines.map((l) => g.measureText(l).width)) + 32; const h = 48 + lines.length * 27;
+    const p = stage.anchor(a); font(800, 25, TITLE); const top = `${lead}${o.only ? D.showArea(k, a) : o.words(a)}`; const tw = g.measureText(top).width; font(500, 21, TEXT); const lines = wrap(a.name, 290); const w = Math.max(tw, ...lines.map((l) => g.measureText(l).width)) + 32; const h = 48 + lines.length * 27;
     const x = Math.max(LEFT + COL + 30, Math.min(W - w - 24, p.x - w / 2)); const clear = (t) => t > 16 && t + h < H - 84 && !taken.some((b) => x < b.x + b.w + 8 && x + w > b.x - 8 && t < b.y + b.h + 8 && t + h > b.y - 8);
     const t = [p.y - 44 - h, p.y + 44, p.y - 90 - h, p.y + 90, p.y - 140 - h, p.y + 140].find(clear) ?? Math.max(16, p.y - 44 - h); taken.push({ x, y: t, w, h });
     g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x, t > p.y ? t : t + h); g.stroke();

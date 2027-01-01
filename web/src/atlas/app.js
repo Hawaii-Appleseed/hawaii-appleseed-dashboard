@@ -28,12 +28,14 @@ const RAMPS = {
 };
 const RAMP_NAMES = { clay: 'Clay', sea: 'Blue', green: 'Green', red: 'Red', purple: 'Purple' };
 
+let STATE = null;            // the whole state, for its own change
 let F = [];                 // areas at the level on the map
 let towns = null;           // town circles, once wanted
 let st = null;              // the map
 let picked = null; let versus = null; let hot = null; // versus: the area the picked one is set against, else the state
 let view = 'flat'; let isle = 'state';
 let high = true; let all = false;
+let since = false;          // showing the change since five years earlier instead of today's numbers
 let cut = null;             // a filter on the variable shown: { side: 'min' or 'max', at }
 let marks = []; let dots = [];
 let embedded = false;
@@ -88,16 +90,23 @@ const M = () => getState().selectedVariable;
 const level = () => getState().activeLayer;
 const byTown = () => D.isPoints(M());
 const list = () => (byTown() ? towns || [] : F);
-function paint(k = M()) { const cuts = byTown() ? [] : D.cuts(F, k); return { cuts, colors: COLORS(RAMPS[getState().colorScheme] || RAMPS.clay, cuts.length + 1) }; }
+const FELL = ['#1f66ab', '#8fc0e0']; const ROSE = ['#e5a06c', '#a5452f']; const STILL = '#dfe6e2';
+function paint(k = M()) { if (changing()) { const c = D.changeCuts(F, k); return { cuts: c, colors: c.length > 1 ? [...FELL, ...ROSE] : [FELL[0], ROSE[1]] }; } const cuts = byTown() ? [] : D.cuts(F, k); return { cuts, colors: COLORS(RAMPS[getState().colorScheme] || RAMPS.clay, cuts.length + 1) }; }
 let now = { cuts: [], colors: ['#d0714a'] };
 const color = (v) => { let i = 0; while (i < now.cuts.length && v >= now.cuts[i]) i++; return now.colors[i]; };
-const cutting = () => !!cut && F.length > 1 && !byTown();
+// What is on screen for an area: its number, or how much that number changed.
+const changing = () => since && !byTown() && D.hasChange(M(), level());
+const val = (f) => (f.town || !changing() ? D.value(f, M()) : D.change(f, M()));
+const words = (f) => (f.town || !changing() ? D.showArea(M(), f) : D.showChange(M(), D.change(f, M())));
+const shade = (f) => (changing() && !D.isClear(f, M()) ? STILL : color(val(f)));
+const stood = () => { const n = D.periods(M())[0]; return `since ${n}`; };
+const cutting = () => !!cut && !since && F.length > 1 && !byTown();
 // Compared as written, so an area shown as 40.0% counts as "at least 40%".
 const kept = (f) => { if (!cutting() || f.town) return true; const v = D.value(f, M()); if (v == null) return false; const n = D.written(M(), v); return cut.side === 'min' ? n >= cut.at : n <= cut.at; };
-const leftOut = () => (cutting() ? F.filter((f) => !kept(f)).map((f) => f.id) : []);
+const leftOut = () => (changing() ? F.filter((f) => !D.isClear(f, M())).map((f) => f.id) : cutting() ? F.filter((f) => !kept(f)).map((f) => f.id) : []);
 const cutText = () => { const [pre, post] = D.units(M()); return `${pre}${cut.at.toLocaleString('en-US')}${post === 'min' ? ' min' : post} or ${cut.side === 'min' ? 'more' : 'less'}`; };
 const cutCount = () => `${F.filter(kept).length} of ${F.filter((f) => D.value(f, M()) != null).length}`;
-const sorted = (l) => l.filter((f) => D.value(f, M()) != null).sort((a, b) => D.value(b, M()) - D.value(a, M()));
+const sorted = (l) => l.filter((f) => val(f) != null && (!changing() || D.isClear(f, M()))).sort((a, b) => val(b) - val(a));
 
 export async function start(root) {
   const page = document.createElement('template'); page.innerHTML = markup; root.replaceWith(page.content);
@@ -113,7 +122,7 @@ export async function start(root) {
   readFromUrl({ activeLayer: Object.keys(D.LEVELS), colorScheme: Object.keys(RAMPS), selectedVariable: D.menuKeys(), compareVariable: D.menuKeys().filter(D.canCompare) });
   const asked = readLink();
   buildMenus(); drawControls();
-  try { F = await D.loadAreas(level()); } catch (e) { return fail(e); }
+  try { [F, [STATE]] = await Promise.all([D.loadAreas(level()), D.loadAreas('state')]); } catch (e) { return fail(e); }
   const first = fromLink(asked); ready = true;
   now = paint(); drawAll();
 
@@ -139,10 +148,11 @@ async function onState(s, changed) {
     const want = s.activeLayer; let next;
     try { next = await D.loadAreas(want); } catch (e) { console.error(e); if (level() === want) setState({ activeLayer: F[0]?.level || 'house' }); return; }
     if (level() !== want) return; // a newer pick is on its way
-    F = next; picked = null; versus = null; all = false; hot = null; if (want === 'state' && view === 'bars') view = 'flat';
+    F = next; if (since && !D.hasChange(M(), want)) { since = false; say(noChange()); } picked = null; versus = null; all = false; hot = null; if (want === 'state' && view === 'bars') view = 'flat';
     st?.setAreas(want, F); if (st) st.setView(view, st.S.view === view ? 0 : 900);
   }
   if ('selectedVariable' in changed) cut = null; // a cutoff belongs to one variable
+  if ('selectedVariable' in changed && since && !D.hasChange(M(), level())) { since = false; say(noChange()); }
   if ('selectedVariable' in changed && s.compareVariable === s.selectedVariable) setState({ compareVariable: null });
   now = paint(); drawAll(); await syncMap(); setMarks();
 }
@@ -152,10 +162,10 @@ async function syncMap() {
   const s = getState(); const only = byTown(); const over = !only && s.showMillionaires;
   if (only || over) { try { towns = await D.loadTowns(); } catch (e) { console.error(e); } if (only) { now = paint(); drawAll(); } }
   if (!st) return;
-  const k = only ? null : s.selectedVariable; const cmp = !only && s.compareVariable;
+  const k = only ? null : s.selectedVariable; const cmp = !only && !changing() && s.compareVariable;
   const shaky = { 1: [], 2: [] };
-  if (k && s.showReliability) for (const f of F) { const t = D.shaky(f, k); if (t) shaky[t].push(f.id); }
-  st.show({ measure: k || 'alice_rate', paint: now, second: cmp ? { key: cmp, cuts: D.cuts(F, cmp) } : null, shaky, towns: only ? 'only' : over ? 'over' : null, townFeats: towns, out: leftOut() });
+  if (k && s.showReliability && !changing()) for (const f of F) { const t = D.shaky(f, k); if (t) shaky[t].push(f.id); }
+  st.show({ measure: !k ? 'alice_rate' : changing() ? D.changeKey(k) : k, paint: now, second: cmp ? { key: cmp, cuts: D.cuts(F, cmp) } : null, shaky, towns: only ? 'only' : over ? 'over' : null, townFeats: towns, out: leftOut() });
 }
 
 function pick(f, fromMap) {
@@ -187,13 +197,25 @@ async function go(v, i, ms) {
   }
   view = v; isle = i; roamed = false; if (st) { st.S.island = i; st.setView(v, ms); } drawControls(); setMarks();
 }
+// ── Change over time ───────────────────────────────────────────────────────
+// Swaps every number on the map, the dots and the ranking for its change since
+// five years earlier. Changes inside the margin of error are left gray.
+const noChange = () => `${D.measureName(M())} has no earlier numbers ${D.hasChange(M()) ? 'for districts' : 'to compare'}, so this is ${D.measureYear(M())}.`;
+async function showSince(on) {
+  since = on; cut = null; if (on) { versus = null; st?.also(null); if (view === 'bars') go('flat', isle); }
+  // Some figures only go back for counties and the state.
+  if (on && !D.hasChange(M(), level())) { setState({ activeLayer: 'county' }); say(`Earlier ${D.measureName(M())} numbers are for counties only, so here are the counties.`); return; }
+  if (on) { const d = F.filter((f) => D.isClear(f, M())).map((f) => D.change(f, M())); high = d.filter((n) => n > 0).length >= d.length / 2; } else high = true;
+  now = paint(); drawAll(); await syncMap(); setMarks(); $('since').focus({ preventScroll: true });
+}
 let sayTimer = 0;
-function say(text, ms = 5000) { const w = $('wait'); w.textContent = text; w.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(() => { w.hidden = true; }, ms); }
+function say(text, ms = 5000) { const w = $('wait'); w.replaceChildren(make('span', { textContent: text })); w.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(() => { w.hidden = true; }, ms); }
 
 // ── Links ──────────────────────────────────────────────────────────────────
 // The address holds what is on screen, so a reload or a copied link opens it:
 //   var, layer, scheme, overlay, rel   as in state/urlSync.js
 //   area, with                         a district number, or a county's island
+//   change                             1 while showing change over time
 //   min or max                         a filter on the variable's value
 //   isle, view, list, tab              where the map is, how it is drawn, which page
 let ready = false; let tabNow = 'map';
@@ -201,7 +223,7 @@ const codeOf = (f) => String(f.d || f.isle);
 function linkHash() {
   const s = getState(); const p = stateParams();
   if (s.selectedVariable !== 'alice_rate' || /[?&]var=/.test(location.search)) p.set('var', s.selectedVariable);
-  if (picked && picked.level !== 'state') p.set('area', codeOf(picked)); if (versus) p.set('with', codeOf(versus)); if (cutting()) p.set(cut.side, cut.at);
+  if (picked && picked.level !== 'state') p.set('area', codeOf(picked)); if (versus) p.set('with', codeOf(versus)); if (changing()) p.set('change', '1'); else if (cutting()) p.set(cut.side, cut.at);
   if (isle !== 'state') p.set('isle', isle); if (view !== 'flat') p.set('view', view); if (isFull()) p.set('list', '1'); if (tabNow === 'data') p.set('tab', 'data');
   return `#${p.toString().replace(/%2C/g, ',')}`;
 }
@@ -219,7 +241,8 @@ function fromLink(p) {
   picked = find('area'); versus = picked && find('with') !== picked ? find('with') : null; full = !!picked && p.get('list') === '1';
   if (document.querySelector(`[data-isle="${CSS.escape(p.get('isle') || '')}"]`)) isle = p.get('isle'); else if (picked && picked.level !== 'county' && (!versus || versus.isle === picked.isle)) isle = picked.isle;
   if (!p.get('var') || p.get('var') === M()) for (const side of ['min', 'max']) if (p.get(side) && Number.isFinite(+p.get(side))) cut = { side, at: +p.get(side) };
-  const v = p.get('view'); return v === 'terrain' || (v === 'bars' && level() !== 'state') ? v : 'flat';
+  since = p.get('change') === '1' && D.hasChange(M(), level());
+  const v = p.get('view'); return v === 'terrain' || (v === 'bars' && level() !== 'state' && !since) ? v : 'flat';
 }
 const openShare = (on) => { $('sharemenu').hidden = !on; $('share').setAttribute('aria-expanded', String(on)); if (on) { $('copySaid').textContent = 'Copy link'; $('linkBox').hidden = true; } };
 async function copyLink() {
@@ -230,7 +253,7 @@ async function copyLink() {
 }
 async function picture() {
   const b = $('saveImage'); const said = b.lastElementChild; if (b.disabled) return; b.disabled = true; said.textContent = 'Making the image';
-  try { await saveImage({ level: level(), areas: F, list: list(), towns, only: byTown(), over: !byTown() && getState().showMillionaires, picked, versus, isle, view, now, kept, side: cutting() ? cut.side : '', filter: cutting() ? `Showing ${cutCount()} ${D.LEVELS[level()].many}: ${cutText()}` : '', out: leftOut(), state: getState(), url: 'hiappleseed.org/data-dashboard' }); said.textContent = 'Image saved'; } catch (e) { console.error(e); said.textContent = 'The image could not be made'; }
+  try { await saveImage({ level: level(), areas: F, list: list(), towns, only: byTown(), over: !byTown() && getState().showMillionaires, picked, versus, isle, view, now, kept, side: cutting() ? cut.side : '', filter: cutting() ? `Showing ${cutCount()} ${D.LEVELS[level()].many}: ${cutText()}` : '', out: leftOut(), val, words, note: changing() ? sinceSource() : '', gray: gray(), key: steps(F.map(val).filter((x) => x != null)), ends, since: changing() ? sinceText() : null, measure: changing() ? D.changeKey(M()) : null, state: getState(), url: 'hiappleseed.org/data-dashboard' }); said.textContent = 'Image saved'; } catch (e) { console.error(e); said.textContent = 'The image could not be made'; }
   b.disabled = false; setTimeout(() => { said.textContent = 'Save as image'; }, 4000);
 }
 
@@ -247,10 +270,15 @@ function arrange() {
   const room = $('mapbox').clientWidth - 2 * margin() - (s ? 0 : 400 + grew);
   app.classList.toggle('tight', compact() || $('isles').scrollWidth + $('viewCard').offsetWidth + 22 > room);
 }
+// The color steps some area falls in: a change may only go one way.
+function steps(v) {
+  if (!changing()) return now; const lo = Math.min(...v); const hi = Math.max(...v); const from = (i) => now.cuts[i - 1] ?? -Infinity; const to = (i) => now.cuts[i] ?? Infinity;
+  const use = now.colors.map((_, i) => i).filter((i) => from(i) < hi && to(i) > lo); return { colors: use.map((i) => now.colors[i]), cuts: use.slice(1).map(from) };
+}
 // The color key while the details are minimized.
 function drawScale() {
-  const k = M(); const v = byTown() ? [] : F.map((f) => D.value(f, k)).filter((x) => x != null); $('scale').hidden = v.length < 2; if (v.length < 2) return;
-  $('scale').replaceChildren(D.show(k, Math.min(...v)), make('span', {}, ...now.colors.map((c) => { const i = make('i'); i.style.background = c; return i; })), D.show(k, Math.max(...v)));
+  const k = M(); const v = byTown() ? [] : F.map(val).filter((x) => x != null); const say1 = (n) => (changing() ? D.showChange(k, n) : D.show(k, n)); $('scale').hidden = v.length < 2; if (v.length < 2) return;
+  $('scale').replaceChildren(say1(Math.min(...v)), make('span', {}, ...steps(v).colors.map((c) => { const i = make('i'); i.style.background = c; return i; })), say1(Math.max(...v)));
 }
 const sheetUrl = (f) => `${import.meta.env.BASE_URL}factsheet.html?geo_id=${encodeURIComponent(f.properties.GEOID)}&level=${f.level}`;
 const SHEET = '<path d="M6 3.500h8l4 4v13H6zM13.500 3.500V8H18M9 12.500h6M9 16h6"/>'; const PERSON = '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20c.4-3.500 3.500-5.500 7.500-5.500s7.100 2 7.500 5.500"/>';
@@ -283,14 +311,23 @@ function fitSpot() {
   if (over()) { place.style.fontSize = ''; box.classList.add('under'); }
 }
 
+// "From 9.4% to 10.0%", and whether that is a real change.
+function sinceText(f = picked || null) {
+  const k = M(); const a = f || STATE; const from = `From ${D.showEarlier(a, k)} to ${D.showArea(k, a)}${D.inDollars(k) ? ', after inflation' : ''}.`;
+  const sure = D.changeMargin(a, k) == null ? '' : D.isClear(a, k) ? '' : 'No clear change: within the margin of error.';
+  return { from, sure, unit: D.changeUnit(k), stood: stood(), big: D.showChange(k, D.change(a, k), false) };
+}
 function drawSide() {
   const k = M(); const f = picked; const only = byTown(); $('app').classList.toggle('picked', !!f);
   drawTopics(); $('mName').textContent = D.measureName(k); $('mName').classList.toggle('long', D.measureName(k).length > 24); $('mDef').textContent = D.measureNote(k); clampDef();
   const total = only ? list().reduce((n, t) => n + t.properties.millionaires, 0) : null;
-  const big = only ? (towns ? total.toLocaleString('en-US') : '') : f ? D.showArea(k, f) : D.showState(k);
-  const plain = only || isSlim(); const spot = make('span', { className: 'spot', ariaHidden: 'true' }, make('span', { className: 'place', textContent: f ? f.name : 'Statewide' }), make('span', { className: 'yr', textContent: D.measureYear(k) }));
+  const s5 = changing() ? sinceText(f) : null;
+  const big = only ? (towns ? total.toLocaleString('en-US') : '') : s5 ? s5.big : f ? D.showArea(k, f) : D.showState(k);
+  const plain = only || isSlim(); const spot = make('span', { className: 'spot', ariaHidden: 'true' }, make('span', { className: 'place', textContent: f ? f.name : 'Statewide' }), make('span', { className: 'yr', textContent: s5 ? s5.unit + s5.stood : D.measureYear(k) }));
   $('big').replaceChildren(make('span', { className: 'num', textContent: big }), ...(plain ? [] : [spot])); $('big').className = `big${big.length > 9 ? ' longest' : big.length > 6 ? ' long' : ''}`;
   if (only) $('cap').textContent = towns ? `people on Wealth-X’s list, in ${towns.length} towns` : '';
+  else if (s5 && isSlim()) $('cap').textContent = `${f ? f.name : 'statewide'}, ${s5.unit}${s5.stood}`;
+  else if (s5) $('cap').replaceChildren(make('span', { className: 'said', textContent: `${f ? f.name : 'statewide'}, ${s5.unit}${s5.stood}` }), make('span', { className: 'was', textContent: [s5.from, s5.sure].filter(Boolean).join(' ') }));
   else if (f && isSlim()) $('cap').textContent = f.name;
   else if (f) $('cap').replaceChildren(make('span', { className: 'said', textContent: `${f.name}, ${D.measureYear(k)}` }), make('span', { className: 'heard', textContent: [' ', D.gap(f, k), D.rank(f, k, F), D.margin(f, k)].filter(Boolean).join('. ') }));
   else if (plain) $('cap').textContent = `statewide, ${D.measureYear(k)}${cutting() ? `. Showing ${cutCount()}: ${cutText()}` : ''}`;
@@ -309,19 +346,29 @@ let resting = 0;             // rows sliding under the pointer while scrolling d
 function rows(items, unit) {
   clearTimeout(resting);
   return make('ol', { className: `rank${all ? '' : ' short'}` }, ...items.map((f) => {
-    const dot = make('i'); dot.style.background = unit ? 'var(--circle)' : color(D.value(f, M()));
-    const b = make('button', { type: 'button', onclick: () => (unit ? null : pick(f)), onmouseenter: () => { clearTimeout(resting); resting = setTimeout(() => st?.hover(f), 70); }, onmouseleave: () => { clearTimeout(resting); st?.hover(null); } }, dot, make('span', { textContent: f.name }), make('b', { textContent: D.showArea(M(), f) }));
+    const dot = make('i'); dot.style.background = unit ? 'var(--circle)' : shade(f);
+    const b = make('button', { type: 'button', onclick: () => (unit ? null : pick(f)), onmouseenter: () => { clearTimeout(resting); resting = setTimeout(() => st?.hover(f), 70); }, onmouseleave: () => { clearTimeout(resting); st?.hover(null); } }, dot, make('span', { textContent: f.name }), make('b', { textContent: words(f) }));
     b.dataset.id = f.id; if (!unit && f === picked) b.setAttribute('aria-current', 'true'); return make('li', {}, b);
   }));
 }
+// Only the clear changes are ranked; the rest are counted under them.
+function changes() {
+  const all1 = sorted(F); const items = all1.filter((f) => (high ? val(f) > 0 : val(f) < 0)); if (!high) items.reverse(); const { many } = D.LEVELS[level()]; const still = F.filter((f) => val(f) != null).length - all1.length;
+  const flip = make('button', { type: 'button', className: 'link', id: 'flip', textContent: high ? 'Show decreases' : 'Show increases', onclick: () => { high = !high; drawSide(); $('flip').focus(); } });
+  const out = [source(), make('div', { className: 'lh' }, make('h3', { textContent: high ? 'Biggest increases' : 'Biggest decreases' }), flip), items.length ? rows(items) : make('p', { className: 'none', textContent: `No ${many} with a clear ${high ? 'increase' : 'decrease'}.` })];
+  if (!wide.matches && !all && items.length > 6) out.push(make('button', { type: 'button', className: 'link', textContent: `Show all ${items.length}`, onclick: () => { all = true; drawSide(); } }));
+  if (still) out.push(make('p', { className: 'src', textContent: `${still} of ${all1.length + still} ${many} changed by less than the margin of error.` })); return out;
+}
 function ranking() {
+  if (changing()) return changes();
   const items = sorted(F).filter(kept); if (!high) items.reverse(); const what = D.LEVELS[level()].many;
   const flip = make('button', { type: 'button', className: 'link', id: 'flip', textContent: high ? 'Show lowest first' : 'Show highest first', onclick: () => { high = !high; drawSide(); $('flip').focus(); } });
   const out = [source(), make('div', { className: 'lh' }, make('h3', { textContent: cutting() ? `${what[0].toUpperCase()}${what.slice(1)} at ${cutText()}` : `${high ? 'Highest' : 'Lowest'} ${what}` }), flip), items.length ? rows(items) : make('p', { className: 'none', textContent: `No ${what} at ${cutText()}.` })];
   if (!wide.matches && !all && items.length > 6) out.push(make('button', { type: 'button', className: 'link', textContent: `Show all ${items.length}`, onclick: () => { all = true; drawSide(); } }));
   return out;
 }
-const source = () => make('p', { className: 'src', textContent: `Source: ${D.measureSource(M())}` });
+const source = () => make('p', { className: 'src', textContent: `Source: ${changing() ? sinceSource() : D.measureSource(M())}` });
+const sinceSource = () => { const k = M(); const [was, is] = D.periods(k); const who = D.measureSource(k).replace(/ \d{4}$/, ''); return `${who}, ${was} and ${is}${picked?.d || level() === 'house' || level() === 'senate' ? '. Lines changed in 2022, so earlier district numbers are estimates built from neighborhoods.' : D.changeMargin(STATE, k) == null ? '. These figures come without a margin of error.' : ''}`; };
 
 const table = (head, body, className = 'also') => make('table', { className }, make('thead', {}, make('tr', {}, ...head.map((x) => make('th', { textContent: x, scope: 'col' })))), ...body);
 // Its groups fold. The one with the variable on the map starts open; what the
@@ -340,12 +387,13 @@ function figures(f) {
   const groups = sets.map((g) => {
     const rows = g.keys.map((k) => {
       const name = D.menuKeys().includes(k) ? make('button', { type: 'button', textContent: D.measureName(k), title: 'Show on the map', onclick: () => setState({ selectedVariable: k }) }) : D.measureName(k); if (name.dataset) name.dataset.k = k;
-      const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (!own) tr.append(make('td', { textContent: versus ? D.showArea(k, versus) : D.showState(k) })); return tr;
+      const tr = make('tr', { className: k === M() ? 'now' : '' }, make('td', {}, name), make('td', { textContent: D.showArea(k, f) })); if (since) tr.append(make('td', D.change(f, k) == null ? { textContent: '–', title: 'No earlier number' } : { textContent: D.showChange(k, D.change(f, k), false), ...(D.isClear(f, k) ? {} : { className: 'dim', title: 'Within the margin of error' }) })); else if (!own) tr.append(make('td', { textContent: versus ? D.showArea(k, versus) : D.showState(k) })); return tr;
     });
-    return make('tbody', {}, groupHead(g, rows, own ? 2 : 3), ...rows);
+    return make('tbody', {}, groupHead(g, rows, own && !since ? 2 : 3), ...rows);
   });
   const short = (a) => (a.d ? `District ${a.d}` : a.title.replace(/ County$/, ''));
-  const list = table(own ? ['Variable', 'State'] : ['Variable', versus ? short(f) : f.level === 'county' ? 'County' : 'District', versus ? short(versus) : 'State'], groups, `also groups${versus ? ' two' : ''}`);
+  const list = table(since ? ['Variable', own ? 'State' : f.level === 'county' ? 'County' : 'District', 'Change'] : own ? ['Variable', 'State'] : ['Variable', versus ? short(f) : f.level === 'county' ? 'County' : 'District', versus ? short(versus) : 'State'], groups, `also groups${versus ? ' two' : ''}`);
+  if (since) { const box = document.createDocumentFragment(); box.append(list, make('p', { className: 'src', textContent: `Changes are since 2015–2019${f.d ? '' : ' (ALICE, 2019)'}, after inflation. Gray ones are within the margin of error.` })); return box; }
   if (own) return list;
   // What the last column shows: the state, or another area at the same level.
   const sel = make('select', { id: 'versus', onchange: (e) => against(F.find((a) => String(a.id) === e.target.value)) }, make('option', { value: '', textContent: 'the state' }), ...F.filter((a) => a !== f).sort((a, b) => a.d - b.d).map((a) => make('option', { value: a.id, textContent: a.d ? `${a.d}: ${a.name}` : a.name, selected: a === versus })));
@@ -382,31 +430,32 @@ const svgEl = (t, a, text) => { const n = document.createElementNS('http://www.w
 function drawStrip() {
   const svg = $('strip'); const k = M(); const has = !byTown() && F.length > 1; $('dist').hidden = !has; $('levels').hidden = byTown(); document.querySelector('.geo').hidden = byTown(); $('side').style.setProperty('--h', now.colors[1] || now.colors[0]); dots = []; drawKey(); if (!has) return;
   const W = svg.clientWidth; if (!W) return;
-  const items = F.filter((f) => D.value(f, k) != null); const v = items.map((f) => D.value(f, k));
+  const turn = changing(); const items = F.filter((f) => val(f) != null); const v = items.map(val);
   // Say what a dot is and which way the scale runs.
   $('dotKey').textContent = `Each dot is one ${D.LEVELS[level()].one}`;
-  const share = D.tick(k, v[0] ?? 0).includes('%') ? ' share' : ''; $('lowEnd').textContent = `← Lower${share}`; $('highEnd').textContent = `Higher${share} →`;
-  const lo = Math.min(...v), hi = Math.max(...v); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
-  const out = []; const ends = [lo, ...now.cuts, hi];
-  for (let i = 0; i + 1 < ends.length; i++) { const a = i ? x(ends[i]) : 0; const b = i + 2 === ends.length ? W : x(ends[i + 1]) - 1.5; out.push(svgEl('rect', { x: a, y: base + 4, width: Math.max(0, b - a), height: 7, fill: now.colors[i] })); }
+  const share = D.tick(k, v[0] ?? 0).includes('%') ? ' share' : ''; $('lowEnd').textContent = `← Lower${share}`; $('highEnd').textContent = `Higher${share} →`; if (turn) { $('lowEnd').textContent = '← Decreased'; $('highEnd').textContent = 'Increased →'; }
+  const lo = Math.min(...v, ...(turn ? [0] : [])), hi = Math.max(...v, ...(turn ? [0] : [])); const x = (n) => 9 + ((n - lo) / (hi - lo || 1)) * (W - 18); const base = 80;
+  const out = [];
+  for (let i = 0; i <= now.cuts.length; i++) { const from = now.cuts[i - 1] ?? -Infinity; const to = now.cuts[i] ?? Infinity; if (from >= hi || to <= lo) continue; const a = from <= lo ? 0 : x(from); const b = to >= hi ? W : x(to) - 1.5; out.push(svgEl('rect', { x: a, y: base + 4, width: Math.max(0, b - a), height: 7, fill: now.colors[i] })); }
   // Round numbers on the scale: closer together if fewer than two fit.
   let ticks = [];
   for (const parts of [3.4, 5, 8]) {
     const raw = (hi - lo) / parts || 1; const p = 10 ** Math.floor(Math.log10(raw)); const step = [1, 2, 5, 10].map((m) => m * p).find((m) => m >= raw * 0.999); let end = -99; ticks = [];
-    for (let t = Math.ceil(lo / step - 1e-9) * step; t <= hi + step * 1e-6; t += step) { const label = D.tick(k, t); const w = label.length * 8.4; const cx = Math.max(w / 2, Math.min(W - w / 2, x(t))); if (cx - w / 2 < end + 8 || ticks.some((n) => n.textContent === label)) continue; end = cx + w / 2; ticks.push(svgEl('text', { x: cx, y: base + 29, 'text-anchor': 'middle' }, label)); }
+    for (let t = Math.ceil(lo / step - 1e-9) * step; t <= hi + step * 1e-6; t += step) { const label = turn ? D.tickChange(k, t) : D.tick(k, t); const w = label.length * 8.4; const cx = Math.max(w / 2, Math.min(W - w / 2, x(t))); if (cx - w / 2 < end + 8 || ticks.some((n) => n.textContent === label)) continue; end = cx + w / 2; ticks.push(svgEl('text', { x: cx, y: base + 29, 'text-anchor': 'middle' }, label)); }
     if (ticks.length > 1) break;
   }
   out.push(...ticks);
-  const s = D.isTotal(k) ? null : D.stateValue(k); const sx = s == null || s < lo || s > hi ? null : x(s);
+  const s = turn ? D.change(STATE, k) : D.isTotal(k) ? null : D.stateValue(k); const sx = s == null || s < lo || s > hi ? null : x(s);
+  if (turn) out.push(svgEl('line', { x1: x(0), x2: x(0), y1: 30, y2: base + 11, stroke: 'currentColor', 'stroke-width': 1, 'stroke-dasharray': '2 3', 'stroke-opacity': 0.7 }));
   if (sx != null) out.push(svgEl('line', { x1: sx, x2: sx, y1: 17, y2: base + 11, stroke: 'currentColor', 'stroke-width': 1.5 }), svgEl('text', { x: Math.max(18, Math.min(W - 18, sx)), y: 12, 'text-anchor': 'middle', class: 'st' }, 'State'));
   // Dots pile up where values are close; shrink them until the pile fits, and
   // start a second pile beside the first when dozens share one value.
   let r = items.length > 30 ? 4.7 : items.length > 6 ? 6 : 8; let put;
   for (;; r *= 0.88) {
-    put = []; for (const f of [...items].sort((a, b) => D.value(a, k) - D.value(b, k))) { let cx = x(D.value(f, k)); const way = cx > W / 2 ? -1 : 1; let cy = base - r - 1; while (put.some((q) => Math.hypot(q.cx - cx, q.cy - cy) < 2 * r + 0.8)) { cy -= 1; if (r < 3.4 && cy < 17 + r) { cy = base - r - 1; cx += way * (2 * r + 0.8); } } put.push({ f, cx, cy }); }
+    put = []; for (const f of [...items].sort((a, b) => val(a) - val(b))) { let cx = x(val(f)); const way = cx > W / 2 ? -1 : 1; let cy = base - r - 1; while (put.some((q) => Math.hypot(q.cx - cx, q.cy - cy) < 2 * r + 0.8)) { cy -= 1; if (r < 3.4 && cy < 17 + r) { cy = base - r - 1; cx += way * (2 * r + 0.8); } } put.push({ f, cx, cy }); }
     if (r < 3.4 || Math.min(...put.map((q) => q.cy)) > 17 + r) break;
   }
-  dots = put.map((q) => ({ ...q, r, c: svgEl('circle', { cx: q.cx, cy: q.cy, r, fill: color(D.value(q.f, k)), stroke: 'currentColor', 'stroke-opacity': 0.35, 'stroke-width': 0.8, opacity: kept(q.f) ? 1 : 0.22 }) }));
+  dots = put.map((q) => ({ ...q, r, c: svgEl('circle', { cx: q.cx, cy: q.cy, r, fill: shade(q.f), stroke: 'currentColor', 'stroke-opacity': 0.35, 'stroke-width': 0.8, opacity: kept(q.f) ? 1 : 0.22 }) }));
   scaleOf = { lo, hi, W }; const line = [];
   if (cutting()) {
     const cx = Math.max(9, Math.min(W - 9, x(cut.at))); const [a, b] = cut.side === 'min' ? [0, cx] : [cx, W];
@@ -414,7 +463,7 @@ function drawStrip() {
     const knob = svgEl('g', { class: 'knob' }); knob.append(svgEl('rect', { x: cx - 18, y: base - 4, width: 36, height: 24, fill: 'transparent' }), svgEl('circle', { cx, cy: base + 7.5, r: 8 })); line.push(svgEl('line', { x1: cx, x2: cx, y1: 20, y2: base + 7, class: 'cutline' }), knob);
   }
   svg.replaceChildren(...out, ...dots.map((d) => d.c), ...line); drawCut();
-  svg.setAttribute('aria-label', `${D.measureName(k)} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.show(k, lo)} to ${D.show(k, hi)}. State: ${D.showState(k)}.${cutting() ? ` Showing ${cutCount()}: ${cutText()}.` : ''}`); lightStrip();
+  svg.setAttribute('aria-label', turn ? `Change in ${D.measureName(k)} ${stood()} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.showChange(k, Math.min(...v))} to ${D.showChange(k, Math.max(...v))}. State: ${D.showChange(k, s)}.` : `${D.measureName(k)} in all ${items.length} ${D.LEVELS[level()].many}, from ${D.show(k, lo)} to ${D.show(k, hi)}. State: ${D.showState(k)}.${cutting() ? ` Showing ${cutCount()}: ${cutText()}.` : ''}`); lightStrip();
 }
 function lightStrip() { for (const d of dots) { const on = d.f === hot || d.f === picked || d.f === versus; d.c.setAttribute('r', on ? Math.max(8, d.r) : d.r); d.c.setAttribute('stroke-opacity', on ? 1 : 0.35); d.c.setAttribute('stroke-width', on ? 2.4 : 0.8); if (on) d.c.parentNode?.insertBefore(d.c, $('strip').querySelector('.cutline')); } }
 
@@ -426,7 +475,7 @@ const round = (raw) => { const p = 10 ** Math.floor(Math.log10(raw || 1)); retur
 const toStep = (v, step) => +(Math.round(v / step) * step).toPrecision(9);
 const cutStep = () => Math.max(round((scaleOf.hi - scaleOf.lo) / 100), D.units(M())[0] ? 1 : 0.01);
 function drawCut() {
-  const on = cutting(); $('cut').hidden = !on; $('filter').hidden = on; $('filter').title = `Show only ${D.LEVELS[level()].many} above or below a number`; if (!on) return;
+  const on = cutting(); $('cut').hidden = !on; $('filter').hidden = on || changing(); $('filter').title = `Show only ${D.LEVELS[level()].many} above or below a number`; if (!on) return;
   const [pre, post] = D.units(M()); $('cutSide').value = cut.side; $('cutPre').textContent = pre; $('cutPost').textContent = post;
   const box = $('cutAt'); if (document.activeElement !== box || dragging) box.value = cut.at.toLocaleString('en-US', { maximumFractionDigits: 2 }); box.style.width = `${Math.max(2, box.value.length) + 0.3}ch`;
   $('cutMany').replaceChildren(cutCount(), make('span', { className: 'heard', textContent: ` ${D.LEVELS[level()].many}` }));
@@ -458,24 +507,29 @@ function bindCut() {
 }
 const nearest = (e) => { const b = $('strip').getBoundingClientRect(); const px = e.clientX - b.left, py = e.clientY - b.top; let best = null, bd = 26; for (const d of dots) { const q = Math.hypot(d.cx - px, d.cy - py); if (q < bd) { bd = q; best = d; } } return best?.f || null; };
 
+const gray = () => changing() && F.some((f) => D.change(f, M()) != null && !D.isClear(f, M()));
 function drawKey() {
   const s = getState(); const out = []; const only = byTown();
-  if (!only && s.compareVariable && view !== 'bars') out.push(make('p', {}, make('span', { className: 'rings', ariaHidden: 'true' }, make('i'), make('i'), make('i')), make('span', { textContent: `Rings: ${D.measureName(s.compareVariable)}, bigger is higher` }), make('button', { type: 'button', className: 'link', textContent: 'Remove', ariaLabel: 'Stop comparing', onclick: () => { setState({ compareVariable: null }); $('second').focus(); } })));
+  if (gray()) out.push(make('p', {}, make('i', { className: 'still' }), 'Gray: within the margin of error'));
+  if (!only && !changing() && s.compareVariable && view !== 'bars') out.push(make('p', {}, make('span', { className: 'rings', ariaHidden: 'true' }, make('i'), make('i'), make('i')), make('span', { textContent: `Rings: ${D.measureName(s.compareVariable)}, bigger is higher` }), make('button', { type: 'button', className: 'link', textContent: 'Remove', ariaLabel: 'Stop comparing', onclick: () => { setState({ compareVariable: null }); $('second').focus(); } })));
   if (!only && s.showMillionaires) out.push(make('p', {}, make('i', { className: 'town' }), 'Circles = people on Wealth-X’s list'));
-  if (!only && s.showReliability) { if (D.hasMoe(s.selectedVariable)) out.push(make('p', {}, make('i', { className: 'h1' }), 'Uncertain', make('i', { className: 'h2' }), 'Unreliable estimate')); else out.push(make('p', { textContent: 'Uncertainty is only known for Census estimates.' })); }
+  if (!only && !changing() && s.showReliability) { if (D.hasMoe(s.selectedVariable)) out.push(make('p', {}, make('i', { className: 'h1' }), 'Uncertain', make('i', { className: 'h2' }), 'Unreliable estimate')); else out.push(make('p', { textContent: 'Uncertainty is only known for Census estimates.' })); }
   $('key').replaceChildren(...out); $('key').hidden = !out.length;
 }
 
 // ── Labels standing on the map ─────────────────────────────────────────────
 
+// The biggest increase and the biggest decrease, where there is one. `o` runs high to low.
+const ends = (o, by) => [...(o.length && by(o[0]) > 0 ? [[o[0], 'Increased most ']] : []), ...(o.length && by(o.at(-1)) < 0 ? [[o.at(-1), 'Decreased most ']] : [])];
 function setMarks() {
   if (!st) return; const only = byTown(); const s = getState(); const k = M(); let use;
   const here = list().filter((f) => (isle === 'state' || f.isle === isle) && kept(f));
   if (picked && !only) use = [[picked, ''], ...(versus ? [[versus, '']] : [])]; else if (level() === 'state' && !only) use = [];
   else { const o = sorted(here); use = o.length ? [[o[0], o.length > 1 ? (only ? 'Most ' : 'Highest ') : '']] : []; if (o.length > 1 && !only && (cutting() ? cut.side === 'max' : $('mapbox').clientWidth >= 560)) use.push([o.at(-1), 'Lowest ']); if (cutting() && use.length > 1) use.shift(); } // a filter leaves one true end
-  const second = !only && view === 'bars' ? s.compareVariable : null;
+  const turn = changing(); if (turn && !picked && level() !== 'state') { const o = sorted(here); use = ends(o, val); if ($('mapbox').clientWidth < 560) use = use.slice(0, 1); }
+  const second = !only && !turn && view === 'bars' ? s.compareVariable : null;
   marks.forEach((m) => m.el.remove());
-  marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${D.showArea(k, f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
+  marks = use.map(([f, lead]) => { const box = make('div', {}, make('b', { textContent: `${lead}${turn && lead ? D.showChange(k, val(f), false) : words(f)}${second ? `, ${D.showArea(second, f)}` : ''}` }), f.name); const el = make('div', { className: 'mark' }, box); $('marks').append(el); return { f, el, box, w: box.offsetWidth, h: box.offsetHeight }; });
   drawMarks(); settle();
 }
 const edge = () => ({ left: isSlim() ? margin() : wide.matches ? margin() + (compact() ? 304 : 392) + grew : 8, right: $('mapbox').clientWidth - 10, top: wide.matches ? $('topics').offsetTop + $('topics').offsetHeight + 4 : 8, bottom: $('mapbox').clientHeight - (wide.matches ? (compact() ? 190 : $('app').classList.contains('tight') ? 200 : 108) : 6) });
@@ -518,9 +572,9 @@ function onHover(f, pt) {
   const s = getState(); const k = M(); const lines = [];
   if (f.town) lines.push(make('b', { textContent: `${f.properties.millionaires.toLocaleString('en-US')} on Wealth-X’s list` }), f.name);
   else {
-    if (!byTown()) lines.push(make('b', { textContent: D.showArea(k, f) })); lines.push(f.name); if (f.name !== f.title) lines.push(make('br'), f.title); if (f.rep) lines.push(make('br'), `${D.LEVELS[f.level].rep} ${f.rep.name} (${f.rep.party})`);
-    if (!byTown() && s.compareVariable) lines.push(make('br'), `${D.measureName(s.compareVariable)}: ${D.showArea(s.compareVariable, f)}`);
-    if (!byTown() && s.showReliability && D.shaky(f, k)) lines.push(make('br'), `${D.shaky(f, k) === 2 ? 'Unreliable' : 'Uncertain'} estimate, ${D.margin(f, k)}`);
+    const turn = changing() && D.change(f, k) != null; if (!byTown()) lines.push(make('b', { textContent: words(f) })); if (turn) lines.push(`${D.showEarlier(f, k)} to ${D.showArea(k, f)}${D.isClear(f, k) || D.changeMargin(f, k) == null ? '' : ', within the margin of error'}`, make('br')); lines.push(f.name); if (f.name !== f.title) lines.push(make('br'), f.title); if (f.rep) lines.push(make('br'), `${D.LEVELS[f.level].rep} ${f.rep.name} (${f.rep.party})`);
+    if (!byTown() && !changing() && s.compareVariable) lines.push(make('br'), `${D.measureName(s.compareVariable)}: ${D.showArea(s.compareVariable, f)}`);
+    if (!byTown() && !changing() && s.showReliability && D.shaky(f, k)) lines.push(make('br'), `${D.shaky(f, k) === 2 ? 'Unreliable' : 'Uncertain'} estimate, ${D.margin(f, k)}`);
   }
   tip.replaceChildren(...lines); tip.hidden = false;
   const W = $('mapbox').clientWidth; const x = Math.min(W - tip.offsetWidth - 10, pt.x + 18); const y = pt.y - tip.offsetHeight - 16; tip.style.transform = `translate(${Math.max(8, x)}px,${y < 8 ? pt.y + 22 : y}px)`;
@@ -532,8 +586,9 @@ const press = (sel, key, v) => document.querySelectorAll(sel).forEach((b) => b.s
 function drawControls() {
   const s = getState(); const bars = view === 'bars';
   press('[data-isle]', 'isle', isle); press('[data-view]', 'view', view); press('[data-level]', 'level', s.activeLayer);
-  document.querySelector('[data-view=bars]').disabled = s.activeLayer === 'state' && !byTown();
-  $('secondBox').hidden = byTown() || s.activeLayer === 'state'; $('secondName').textContent = bars ? 'Bar height' : 'Compare with another variable';
+  document.querySelector('[data-view=bars]').disabled = (s.activeLayer === 'state' && !byTown()) || changing();
+  const back = $('since'); back.hidden = byTown() || !D.hasChange(M()); back.textContent = changing() ? `Back to ${D.measureYear(M())}` : 'Change over time';
+  $('secondBox').hidden = byTown() || changing() || s.activeLayer === 'state'; $('secondName').textContent = bars ? 'Bar height' : 'Compare with another variable';
   const sel = $('second'); if (sel.options.length) { sel.options[0].textContent = bars ? 'same as color' : 'nothing'; sel.value = s.compareVariable || ''; for (const o of sel.options) o.disabled = !!o.value && o.value === s.selectedVariable; }
   $('shaky').checked = s.showReliability; const acs = D.hasMoe(s.selectedVariable); $('shakyHelp').textContent = acs ? 'Hatches areas where the Census estimate is rough' : 'Only for Census estimates'; $('rich').checked = s.showMillionaires || byTown();
   document.querySelectorAll('[data-ramp]').forEach((b) => { const on = b.dataset.ramp === (RAMPS[s.colorScheme] ? s.colorScheme : 'clay'); b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -779,7 +834,7 @@ function bind() {
   $('second').onchange = (e) => setState({ compareVariable: e.target.value || null });
   $('zoom').onclick = (e) => { const b = e.target.closest('[data-zoom]'); if (b) st?.zoom(+b.dataset.zoom); };
   $('reset').onclick = () => { unpick(); go('flat', 'state'); };
-  bindCut();
+  bindCut(); $('since').onclick = () => showSince(!changing());
   $('strip').onpointermove = (e) => { if (dragging) return; const f = nearest(e); if (st) st.hover(f); else onHover(f); };
   $('strip').onpointerleave = () => (st ? st.hover(null) : onHover(null));
   $('strip').onclick = (e) => { if (dragging || e.target.closest('.knob')) return; const f = nearest(e); if (f) pick(f); };
